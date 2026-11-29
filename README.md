@@ -67,6 +67,22 @@ existing Infra-owned disposable PostgreSQL, including cross-tenant references,
 row-policy refusal and downgrade preservation. The central scheduled database
 adapter also discovers these cases and retains the full older-schema comparison.
 
+## Core jobs
+
+The `core-schema` source bundle installs `controlplane_core.jobs` in the
+existing Core database. Apply it before starting the Core build that enqueues
+jobs, using a restricted migrator with database `CREATE` and a separate existing
+Core runtime role. Use the source bundle’s migration command with
+`--database-url-file` and `--runtime-role`. Only Core should hold that runtime
+role. The shared runtime wheel carries no migration bundle.
+
+The table accepts tenant and domain identifiers, requester IDs, and a bounded
+audit action. It has no credential field or arbitrary payload column. Domain
+cleanup can outlive tenant deletion. Core claims due rows with
+`FOR UPDATE SKIP LOCKED`, deletes completed rows, and stops retrying after five
+failed attempts. The schema migration is transactional and can be reapplied
+with the same bundle and role.
+
 ## Publication preparation
 
 PR and main qualification fetch the frozen public dependency graph with a fresh

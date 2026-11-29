@@ -41,13 +41,13 @@ jobs:
           TEST_EVIDENCE_DIR="$TEST_EVIDENCE_DIR"
           RELEASE_ARTIFACT_DIR="$RELEASE_ARTIFACT_DIR"
           bash scripts/check-package.sh --contracts
-      - name: Qualify storage schema with restricted PostgreSQL roles
+      - name: Qualify owner schemas with restricted PostgreSQL roles
         env:
           TEST_DATABASE_URL: postgresql+psycopg://postgres:package-test-only@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/postgres
         run: >-
           bash scripts/anonymous-command.sh env
           TEST_DATABASE_URL="$TEST_DATABASE_URL"
-          uv run --frozen --python 3.13 pytest -v qualification/storage_tests
+          uv run --frozen --python 3.13 pytest -v qualification/storage_tests qualification/core_jobs
           --junitxml="$RUNNER_TEMP/database-test-results/storage.xml"
       - name: Prepare and inspect GHCR consumer image
         env:
