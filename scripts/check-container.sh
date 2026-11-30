@@ -18,11 +18,14 @@ trap 'exit 143' TERM
 python3 scripts/prepare-runtime-context.py "$QUALIFIED_DIST_DIR" "$scratch/context"
 python3 scripts/container_audit.py wheels "$scratch/context"
 wheel=$(sha256sum "$scratch"/context/*.whl | cut -d ' ' -f 1)
+base_image=$(awk '$1 == "FROM" { image = $2 } END { print image }' "$scratch/context/Dockerfile")
+docker pull --quiet "$base_image" >/dev/null
+docker image inspect "$base_image" --format '{"diff_ids":{{json .RootFS.Layers}}}' > "$scratch/selected-base.json"
 docker build --build-arg "SOURCE_SHA=$GITHUB_SHA" --build-arg "WHEEL_SHA256=$wheel" --tag "$image" "$scratch/context"
 docker save --output "$scratch/image.tar" "$image"
 python3 scripts/assert-no-source-bundles.py "$scratch/image.tar"
 python3 scripts/container_audit.py image "$scratch/image.tar" --output "$scratch/layers"
-python3 scripts/verify_base.py layers licenses/base-image.json "$scratch/layers/image-config.json"
+python3 scripts/verify_base.py layers "$scratch/selected-base.json" "$scratch/layers/image-config.json"
 # Scan every layer, including lower-layer files hidden by a later deletion.
 version=8.30.1
 archive="gitleaks_${version}_linux_x64.tar.gz"
