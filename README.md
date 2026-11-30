@@ -109,3 +109,9 @@ records describe earlier builds only; no separate source container is introduced
 The [retained-history ledger](docs/historical-distributions/README.md) binds
 flagged historical content to exact bytes and conservative dispositions. CI
 rejects inventory drift; this does not grant publication clearance.
+
+## Container image selection
+
+Container builds and CI select images by version or channel tag. CI checks
+Dockerfiles, Compose files, and workflow image declarations for digest selectors.
+A resolved digest may be recorded as provenance.
