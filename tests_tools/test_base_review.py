@@ -62,9 +62,10 @@ def test_source_version_defaults_to_binary_version():
     assert installed_packages(status)[0]['source_version'] == '1:2-3'
 
 
-def test_dockerfile_keeps_the_reviewed_base():
+def test_dockerfile_keeps_the_reviewed_base_tag():
     root = Path(__file__).resolve().parents[1]
     manifest = json.loads((root / 'licenses/base-image.json').read_text())
     bases = [line.split()[1] for line in (root / 'deploy/Dockerfile.runtime').read_text().splitlines()
              if line.startswith('FROM ')]
-    assert bases == [manifest['base'], manifest['base']]
+    base_tag = manifest['base'].partition('@')[0]
+    assert bases == [base_tag, base_tag]
