@@ -23,9 +23,8 @@ The initial history inventory covers 1,064 commit/tag/blob objects reachable fro
 HEAD and fetched origin branches/tags, with 231 content matches. Checkout-only
 migration paths are deliberately flagged, including neutral migration files;
 this is a review queue, not a claim that each match contains hosted code.
-`initial-history-review.json` records coordinates only. CI produces a fresh report
-and scans exported bytes and bounded wheel/ZIP members without running old code.
-It does not cover deleted/unreachable or hidden refs, remote LFS bytes or external
+`initial-history-review.json` records coordinates from the retired history scan.
+That scan did not cover deleted/unreachable or hidden refs, remote LFS bytes or external
 archives. No history is rewritten or cleared for redistribution.
 
 The retained source-content ledger is in `docs/historical-distributions`.
@@ -34,7 +33,7 @@ Access, Portal and Infra #946 remain separate work.
 
 The 236 initial secret-scanner matches are SHA-256 entries in retained migration
 inventories, each verified against reachable source bytes. Exceptions bind the
-whole exported blob hash, rule and start/end lines; new coordinates fail CI.
+whole exported blob hash, rule and start/end lines from that review.
 The NOTICE addition changes only legal package metadata: CI confirmed the runtime
 contract digest is unchanged. Prior candidate files are retained under
 `releases/qualification/snapshots/pre-notice-*`; current candidate records name

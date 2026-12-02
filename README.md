@@ -128,8 +128,8 @@ LICENSE/NOTICE and dependency legal texts remain in the image. Source-bundle
 records describe earlier builds only; no separate source container is introduced.
 
 The [retained-history ledger](docs/historical-distributions/README.md) binds
-flagged historical content to exact bytes and conservative dispositions. CI
-rejects inventory drift; this does not grant publication clearance.
+flagged historical content from the previous review to exact bytes and
+conservative dispositions. CI qualifies the current package and image.
 
 ## Container image selection
 
