@@ -1,8 +1,9 @@
 # Retained database history
 
-The content ledger records 231 flagged coordinates from the reachable history
-inventory at fd6403dc8b94e3d81c21dc3cad57c914f76f319b. Each entry binds the Git
-blob, historical path and SHA-256 of its contents to a conservative disposition.
+The content ledger records 233 flagged coordinates. It includes the inventory
+at fd6403dc8b94e3d81c21dc3cad57c914f76f319b and both updated online connection
+configuration files. Each entry binds the Git blob, historical path and SHA-256
+of its contents to a conservative disposition.
 
 Payment-owner migrations are retained payment schema. Other migration chains,
 the frozen mixed Alembic chain and its configuration are retained mixed schema.
