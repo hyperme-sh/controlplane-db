@@ -93,7 +93,7 @@ packages or test reports to Actions. Test results remain in job logs.
 Distribution preparation follows FyberLabs/infra#993: GHCR containers and moving
 TEST channels. This database library does not define a standalone service
 entrypoint. Its consumer-image preparation, owner and third-party notices,
-history review and older-image review remain separate follow-ups. No package
+and reachable-history review remain separate follow-ups. No package
 release or registry visibility change is made by the anonymous build checks.
 
 The [publication preparation record](docs/publication/README.md) describes the
@@ -111,6 +111,8 @@ flagged historical content to exact bytes and conservative dispositions. CI
 rejects inventory drift; this does not grant publication clearance.
 
 ## Container image selection
+
+CI qualifies the current build. Historical registry image reviews have been retired.
 
 Container builds and CI select images by version or channel tag. CI checks
 Dockerfiles, Compose files, and workflow image declarations for digest selectors.

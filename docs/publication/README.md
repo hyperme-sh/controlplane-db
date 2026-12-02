@@ -28,12 +28,8 @@ and scans exported bytes and bounded wheel/ZIP members without running old code.
 It does not cover deleted/unreachable or hidden refs, remote LFS bytes or external
 archives. No history is rewritten or cleared for redistribution.
 
-The retained-content ledger is in `docs/historical-distributions`. The older-image
-workflow inventories tagged and untagged retained GHCR versions and scans every
-Linux amd64 layer without executing old code. Missing access is reported as
-unavailable, never proof of an empty registry. After publication, inventory and
-layer review must succeed. Other registries, deleted versions and omitted
-platforms are outside this review. Scans do not grant publication clearance.
+The retained source-content ledger is in `docs/historical-distributions`.
+TEST publication verifies the qualified current image and advances the moving channel.
 Access, Portal and Infra #946 remain separate work.
 
 The 236 initial secret-scanner matches are SHA-256 entries in retained migration
