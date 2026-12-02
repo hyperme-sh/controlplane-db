@@ -14,6 +14,7 @@ def test_installed_legacy_startup_uses_packaged_config(monkeypatch):
     monkeypatch.setattr(migrations, "_engine", lambda url: SimpleNamespace(begin=lambda: nullcontext(object()), dispose=lambda: None))
     monkeypatch.setattr(_share_lookup_hardening, "apply", lambda connection: None)
     monkeypatch.setenv('CONTROLPLANE_MIGRATION_MODE', 'legacy')
+    monkeypatch.setenv('DATABASE_URL', 'postgresql://owner@db.example/db')
     seen = []
     def upgrade(config, target):
         path = Path(config.config_file_name)

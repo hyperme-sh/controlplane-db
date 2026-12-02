@@ -24,6 +24,7 @@ from sqlalchemy import inspect, text
 from sqlalchemy.engine import Connection, make_url
 
 from controlplane_db import migrations
+from controlplane_db.session import default_database_url
 
 _logger = logging.getLogger(__name__)
 
@@ -186,12 +187,12 @@ def main() -> int:
             raise ValueError('DATABASE_URL is required for owner adoption')
         _owners(url)
     elif mode == 'legacy':
+        url = default_database_url()
         ini = Path(__file__).with_name('alembic.ini')
         command.upgrade(Config(str(ini)), 'head')
         # The mixed history is frozen; apply the forward-only security repair
         # after it, without changing historical revisions or baseline hashes.
         from controlplane_db._share_lookup_hardening import apply
-        url = os.environ.get("DATABASE_URL", "postgresql+psycopg://controlplane:controlplane123@localhost:5432/controlplane")
         engine = migrations._engine(make_url(url).set(drivername="postgresql+psycopg").render_as_string(hide_password=False))
         try:
             with engine.begin() as connection:
