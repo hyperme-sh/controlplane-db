@@ -78,8 +78,14 @@ def test_split_scope_and_single_use_delete_permission():
         for schema, owner, sources in (
             ("payment_owner", "closure_payment_owner", (
                 ("billing", "billing_records"), ("payment", "payer_mismatch_accounts"),
+                ("payment", "payment_obligation_handoffs"), ("payment", "payment_outcome_inbox"),
+                ("payment", "service_outbox"),
             )),
-            ("plane_owner", "closure_plane_owner", (("hypermesh", "hypermesh_payment_callback_claims"),)),
+            ("plane_owner", "closure_plane_owner", (
+                ("hypermesh", "hypermesh_payment_callback_claims"),
+                ("hypermesh", "hypermesh_meter_forwards"),
+                ("hypermesh", "squad_bot_bindings"),
+            )),
         ):
             cursor.execute(sql.SQL("SET LOCAL ROLE {}").format(sql.Identifier(owner)))
             cursor.execute(sql.SQL("""
@@ -95,9 +101,10 @@ def test_split_scope_and_single_use_delete_permission():
                 CREATE FUNCTION {}.refuse_financial_source_truncate() RETURNS trigger
                 LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'fenced'; END $$;
             """).format(sql.Identifier(schema), sql.Identifier(schema)))
+            registered = {}
             for producer, relation in sources:
                 table = sql.Identifier(schema, relation)
-                if producer == "payment":
+                if relation == "payer_mismatch_accounts":
                     cursor.execute(sql.SQL("""
                         CREATE TABLE {} (account_key text PRIMARY KEY, reserved_count integer,
                             reserved_cents bigint, financial_retain_until timestamptz)
@@ -116,9 +123,12 @@ def test_split_scope_and_single_use_delete_permission():
                     ALTER TABLE {} ENABLE ALWAYS TRIGGER closure_source_write;
                     ALTER TABLE {} ENABLE ALWAYS TRIGGER closure_source_truncate;
                 """).format(table, sql.Identifier(schema), sql.Literal(producer), table, sql.Identifier(schema), table, table))
+                relations = registered.setdefault(producer, [])
+                relations.append(f"{schema}.{relation}")
                 cursor.execute("""
-                    SELECT user_owner.account_register_split_financial_producer(%s,1,ARRAY[%s::regclass::oid])
-                """, (producer, f"{schema}.{relation}"))
+                    SELECT user_owner.account_register_split_financial_producer(%s,1,
+                        ARRAY(SELECT item::regclass::oid FROM unnest(%s::text[]) AS item))
+                """, (producer, relations))
             cursor.execute("RESET ROLE")
 
         cursor.execute("SET LOCAL ROLE closure_reader")
@@ -126,7 +136,19 @@ def test_split_scope_and_single_use_delete_permission():
             cursor.execute("SELECT * FROM user_owner.account_lock_split_financial_scope(%s,%s,%s,8)",
                            (subject, closed_at, tenant))
         cursor.execute("RESET ROLE")
+        cursor.execute("SET LOCAL ROLE closure_plane_owner")
+        for relation, row, reference in (
+            ("hypermesh_meter_forwards", {"lease_id": renter}, {"lease_id": renter}),
+            ("squad_bot_bindings", {"owner_sea_pubkey": "a" * 43 + "." + "b" * 43},
+             {"squad_owner_key": "a" * 43 + "." + "b" * 43}),
+        ):
+            cursor.execute("""
+                SELECT user_owner.account_split_inherited_references(%s::regclass::oid,%s,%s)
+            """, (f"plane_owner.{relation}", tenant, Jsonb({"tenant_id": tenant, **row})))
+            assert cursor.fetchone()[0] == {"state": "links", "references": [reference]}
+        cursor.execute("RESET ROLE")
         cursor.execute("SET LOCAL ROLE closure_payment_owner")
+        assert_inherited_references(cursor, tenant)
         cursor.execute("SELECT * FROM user_owner.account_lock_split_financial_scope(%s,%s,%s,8)",
                        (subject, closed_at, tenant))
         renters, actors = cursor.fetchone()
@@ -156,3 +178,44 @@ def test_split_scope_and_single_use_delete_permission():
         assert cursor.rowcount == 1
         cursor.execute("RESET ROLE")
         assert cursor.execute("SELECT count(*) FROM user_owner.split_financial_delete_permissions").fetchone() == (0,)
+
+
+def assert_inherited_references(cursor, tenant):
+    lease, bill, event, other_tenant = map(str, (uuid4(), uuid4(), uuid4(), uuid4()))
+    unresolved = {"state": "unresolved", "references": []}
+
+    def project(relation, row):
+        cursor.execute("""
+            SELECT user_owner.account_split_inherited_references(%s::regclass::oid,%s,%s)
+        """, (f"payment_owner.{relation}", tenant, Jsonb({"tenant_id": tenant, **row})))
+        return cursor.fetchone()[0]
+
+    refs = {"lease_id": lease, "billing_record_id": bill}
+    payload = {"tenant_id": tenant, **refs}
+    envelope = {
+        "schema_version": 1, "service": "hypermesh-plane", "event_type": "hypermesh.lease.outcome.v1",
+        "tenant_id": tenant, "payload": payload,
+    }
+    assert project("service_outbox", {"envelope": envelope}) == {"state": "links", "references": [refs]}
+    assert project("service_outbox", {"envelope": {**envelope, "event_type": "unknown.v1"}}) == unresolved
+    assert project("service_outbox", {"envelope": {
+        **envelope, "payload": {**payload, "tenant_id": other_tenant},
+    }}) == unresolved
+    digest = "a" * 64
+    assert project("payment_outcome_inbox", {"event_id": event, "payload_sha256": digest}) == {
+        "state": "links", "references": [{"lease_outcome_event_id": event, "expected_payload_sha256": digest}],
+    }
+
+    handoff = {
+        "row_count": 1, "source_revision": "a" * 40, "export_sha256": digest,
+        "export_payload": {
+            "source": "hypermesh-plane", "format_version": 1, "tenant_id": tenant,
+            "source_revision": "a" * 40, "rows": [payload],
+        },
+    }
+    assert project("payment_obligation_handoffs", handoff) == {"state": "links", "references": [refs]}
+    assert project("payment_obligation_handoffs", {**handoff, "row_count": 2}) == unresolved
+    assert project("payment_obligation_handoffs", {
+        **handoff, "row_count": 2, "export_payload": {**handoff["export_payload"], "rows": [payload, payload]},
+    }) == unresolved
+    assert project("billing_records", {}) == unresolved

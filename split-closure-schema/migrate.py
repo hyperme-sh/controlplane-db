@@ -13,12 +13,13 @@ _OWNER_CALLS = (
     "account_lock_split_financial_scope(text,timestamptz,uuid,bigint)",
     "account_authorize_split_financial_delete(text,timestamptz,uuid,bigint,oid,jsonb)",
     "account_guard_split_financial_write(text,oid,jsonb,jsonb)",
+    "account_split_inherited_references(oid,uuid,jsonb)",
 )
 
 
 def install(connection: psycopg.Connection) -> None:
     """Provision the coordinator before separate owner installations."""
-    definition = Path(__file__).with_name("001_coordinator.sql").read_text()
+    definitions = ("001_coordinator.sql", "002_inherited_sources.sql")
     with connection.transaction(), connection.cursor() as cursor:
         cursor.execute("SET LOCAL search_path TO pg_catalog, pg_temp")
         cursor.execute("""
@@ -38,7 +39,8 @@ def install(connection: psycopg.Connection) -> None:
         """)
         if not cursor.fetchone()[0]:
             raise ValueError("Split financial coordination must retry")
-        cursor.execute(definition)
+        for filename in definitions:
+            cursor.execute(Path(__file__).with_name(filename).read_text())
         for schema in ("payment_owner", "plane_owner"):
             owner = sql.Identifier(owners[schema][0])
             cursor.execute(sql.SQL("GRANT USAGE ON SCHEMA user_owner TO {}").format(owner))

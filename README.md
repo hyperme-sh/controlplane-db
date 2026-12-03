@@ -153,3 +153,12 @@ the production path.
 This migration does not grant worker access. Worker admission requires the
 complete owner source contract and the supported native path for both
 ordinary service writes and private TEST cleanup.
+
+The private inherited-source routine accepts an image from a fenced relation
+and returns typed references for the same tenant. It recognizes the Payment
+obligation export and outcome index, owned lease meter records, known
+transport event formats, and Squad bot owner keys. Owners must resolve these
+references through their native bindings before attributing a row. In
+particular, a digest-only outcome requires verification against its original
+event, and a Squad key requires a verified same-tenant account link. Unknown
+formats and malformed or cross-tenant references report unresolved.
