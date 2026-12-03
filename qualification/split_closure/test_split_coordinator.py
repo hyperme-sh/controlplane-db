@@ -78,7 +78,7 @@ def test_split_scope_and_single_use_delete_permission():
         for schema, owner, sources in (
             ("payment_owner", "closure_payment_owner", (
                 ("billing", "billing_records"), ("payment", "payer_mismatch_accounts"),
-                ("payment", "payment_obligation_handoffs"), ("payment", "payment_outcome_inbox"),
+                ("payment", "payment_outcome_inbox"),
                 ("payment", "service_outbox"), ("payment", "connect_payout_locations"),
             )),
             ("plane_owner", "closure_plane_owner", (
@@ -181,7 +181,7 @@ def test_split_scope_and_single_use_delete_permission():
 
 
 def assert_inherited_references(cursor, tenant):
-    lease, bill, event, other_tenant = map(str, (uuid4(), uuid4(), uuid4(), uuid4()))
+    lease, bill, other_tenant = map(str, (uuid4(), uuid4(), uuid4()))
     unresolved = {"state": "unresolved", "references": []}
 
     def project(relation, row):
@@ -201,25 +201,13 @@ def assert_inherited_references(cursor, tenant):
     assert project("service_outbox", {"envelope": {
         **envelope, "payload": {**payload, "tenant_id": other_tenant},
     }}) == unresolved
-    digest = "a" * 64
-    assert project("payment_outcome_inbox", {"event_id": event, "payload_sha256": digest}) == {
-        "state": "links", "references": [{"lease_outcome_event_id": event, "expected_payload_sha256": digest}],
-    }
+    assert project("payment_outcome_inbox", {
+        "closure_lease_id": lease, "closure_billing_record_id": bill,
+    }) == {"state": "links", "references": [refs]}
+    assert project("payment_outcome_inbox", {"closure_lease_id": lease}) == unresolved
     assert project("connect_payout_locations", {"host_org_id": lease}) == unresolved
     assert project("connect_payout_locations", {"host_org_id": lease, "enrollment_attempt_id": bill}) == {
         "state": "links", "references": [{"host_organization_id": lease, "connect_enrollment_attempt_id": bill}],
     }
 
-    handoff = {
-        "row_count": 1, "source_revision": "a" * 40, "export_sha256": digest,
-        "export_payload": {
-            "source": "hypermesh-plane", "format_version": 1, "tenant_id": tenant,
-            "source_revision": "a" * 40, "rows": [payload],
-        },
-    }
-    assert project("payment_obligation_handoffs", handoff) == {"state": "links", "references": [refs]}
-    assert project("payment_obligation_handoffs", {**handoff, "row_count": 2}) == unresolved
-    assert project("payment_obligation_handoffs", {
-        **handoff, "row_count": 2, "export_payload": {**handoff["export_payload"], "rows": [payload, payload]},
-    }) == unresolved
     assert project("billing_records", {}) == unresolved

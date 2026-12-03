@@ -9,7 +9,6 @@ DECLARE
     item jsonb;
     reference_column text;
     reference_name text;
-    refs jsonb := '[]'::jsonb;
     unresolved constant jsonb := '{"state":"unresolved","references":[]}'::jsonb;
 BEGIN
     IF p_tenant IS NULL OR jsonb_typeof(p_image) IS DISTINCT FROM 'object'
@@ -27,56 +26,13 @@ BEGIN
              'payment_owner.payment_allocations',
              'payment_owner.payment_allocation_refunds' THEN
             payload := p_image;
-        WHEN 'payment_owner.payment_obligation_handoffs' THEN
-            payload := p_image->'export_payload';
-            IF payload->'format_version' IS DISTINCT FROM '1'::jsonb
-               OR payload->>'source' IS DISTINCT FROM 'hypermesh-plane'
-               OR payload->>'tenant_id' IS DISTINCT FROM p_tenant::text
-               OR payload->>'source_revision' IS DISTINCT FROM p_image->>'source_revision'
-               OR NOT coalesce(p_image->>'source_revision' ~ '^[0-9a-f]{40}$', false)
-               OR NOT coalesce(p_image->>'export_sha256' ~ '^[0-9a-f]{64}$', false)
-               OR jsonb_typeof(payload->'rows') IS DISTINCT FROM 'array' THEN
-                RETURN unresolved;
-            END IF;
-            IF jsonb_array_length(payload->'rows') > 10000
-               OR to_jsonb(jsonb_array_length(payload->'rows')) IS DISTINCT FROM p_image->'row_count' THEN
-                RETURN unresolved;
-            END IF;
-            IF EXISTS (
-                SELECT 1 FROM jsonb_array_elements(payload->'rows') AS row_image
-                WHERE row_image->>'tenant_id' IS DISTINCT FROM p_tenant::text
-                   OR NOT coalesce(pg_input_is_valid(row_image->>'lease_id', 'uuid'), false)
-                   OR NOT coalesce(pg_input_is_valid(row_image->>'billing_record_id', 'uuid'), false)
-            ) THEN
-                RETURN unresolved;
-            END IF;
-            IF EXISTS (
-                SELECT 1 FROM jsonb_array_elements(payload->'rows') AS row_image
-                GROUP BY (row_image->>'lease_id')::uuid HAVING count(*) > 1
-            ) OR EXISTS (
-                SELECT 1 FROM jsonb_array_elements(payload->'rows') AS row_image
-                GROUP BY (row_image->>'billing_record_id')::uuid HAVING count(*) > 1
-            ) THEN
-                RETURN unresolved;
-            END IF;
-            SELECT coalesce(jsonb_agg(jsonb_build_object(
-                'lease_id', (row_image->>'lease_id')::uuid,
-                'billing_record_id', (row_image->>'billing_record_id')::uuid
-            )), '[]'::jsonb) INTO refs FROM jsonb_array_elements(payload->'rows') AS row_image;
-            RETURN jsonb_build_object('state', 'links', 'references', refs);
         WHEN 'payment_owner.payment_outcome_inbox' THEN
-            IF NOT coalesce(pg_input_is_valid(p_image->>'event_id', 'uuid'), false)
-               OR NOT coalesce(p_image->>'payload_sha256' ~ '^[0-9a-f]{64}$', false) THEN
-                RETURN unresolved;
-            END IF;
-            item := jsonb_build_object('lease_outcome_event_id', (p_image->>'event_id')::uuid,
-                                       'expected_payload_sha256', p_image->>'payload_sha256');
+            payload := jsonb_build_object('lease_id', p_image->>'closure_lease_id',
+                                          'billing_record_id', p_image->>'closure_billing_record_id');
         WHEN 'plane_owner.hypermesh_meter_admissions',
              'plane_owner.hypermesh_meter_forwards',
              'plane_owner.hypermesh_meter_readings',
-             'plane_owner.hypermesh_token_attempts',
-             'plane_owner.hypermesh_trusted_meter',
-             'plane_owner.hypermesh_trusted_requests' THEN
+             'plane_owner.hypermesh_token_attempts' THEN
             reference_column := 'lease_id';
         WHEN 'payment_owner.connect_access_results' THEN
             reference_column := 'grant_id';
