@@ -100,7 +100,7 @@ def test_split_scope_and_single_use_delete_permission():
                 if producer == "payment":
                     cursor.execute(sql.SQL("""
                         CREATE TABLE {} (account_key text PRIMARY KEY, reserved_count integer,
-                            reserved_cents bigint, day date, last_mismatch_at timestamptz)
+                            reserved_cents bigint, financial_retain_until timestamptz)
                     """).format(table))
                 else:
                     cursor.execute(sql.SQL("CREATE TABLE {} (id int)").format(table))
@@ -137,15 +137,21 @@ def test_split_scope_and_single_use_delete_permission():
                            (subject, closed_at, uuid4()))
         cursor.execute("""
             INSERT INTO payment_owner.payer_mismatch_accounts
-            VALUES (encode(sha256(convert_to(%s,'UTF8')),'hex'),0,0,current_date - 3000,now() - interval '8 years')
+            VALUES (encode(sha256(convert_to(%s,'UTF8')),'hex'),0,0,now() + interval '1 year')
         """, (subject,))
         with pytest.raises(psycopg.errors.InsufficientPrivilege), connection.transaction():
             cursor.execute("DELETE FROM payment_owner.payer_mismatch_accounts")
-        cursor.execute("""
+        authorize = """
             SELECT user_owner.account_authorize_split_financial_delete(%s,%s,NULL,8,
                 'payment_owner.payer_mismatch_accounts'::regclass::oid,to_jsonb(r))
             FROM payment_owner.payer_mismatch_accounts AS r
-        """, (subject, closed_at))
+        """
+        with pytest.raises(psycopg.errors.InsufficientPrivilege), connection.transaction():
+            cursor.execute(authorize, (subject, closed_at))
+        cursor.execute("""
+            UPDATE payment_owner.payer_mismatch_accounts SET financial_retain_until = now() - interval '1 year'
+        """)
+        cursor.execute(authorize, (subject, closed_at))
         cursor.execute("DELETE FROM payment_owner.payer_mismatch_accounts")
         assert cursor.rowcount == 1
         cursor.execute("RESET ROLE")

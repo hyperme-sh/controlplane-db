@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS user_owner.split_financial_delete_permissions (
 REVOKE ALL ON user_owner.split_financial_sources, user_owner.split_financial_delete_permissions FROM PUBLIC;
 
 CREATE OR REPLACE FUNCTION user_owner.account_lock_split_financial_registration()
-RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
     PERFORM test_authority.require_test_database();
     IF NOT pg_try_advisory_xact_lock(hashtextextended('user_owner.split_financial_sources', 0)) THEN
@@ -26,16 +26,16 @@ END;
 $$;
 
 CREATE OR REPLACE FUNCTION user_owner.split_financial_source_fenced(producer text, relation oid)
-RETURNS boolean LANGUAGE sql STABLE SET search_path = pg_catalog AS $$
+RETURNS boolean LANGUAGE sql STABLE SET search_path = pg_catalog, pg_temp AS $$
     SELECT EXISTS (
-        SELECT 1 FROM pg_class AS c
-        JOIN pg_namespace AS n ON n.oid = c.relnamespace AND c.relowner = n.nspowner
+        SELECT 1 FROM pg_catalog.pg_class AS c
+        JOIN pg_catalog.pg_namespace AS n ON n.oid = c.relnamespace AND c.relowner = n.nspowner
         WHERE c.oid = relation AND c.relkind = 'r'
           AND n.nspname = CASE WHEN producer IN ('billing', 'payment') THEN 'payment_owner'
                                WHEN producer = 'hypermesh' THEN 'plane_owner' END
           AND (producer = 'billing') = (c.relname = 'billing_records')
           AND EXISTS (
-              SELECT 1 FROM pg_trigger AS t JOIN pg_proc AS p ON p.oid = t.tgfoid
+              SELECT 1 FROM pg_catalog.pg_trigger AS t JOIN pg_catalog.pg_proc AS p ON p.oid = t.tgfoid
               WHERE t.tgrelid = c.oid AND t.tgname = 'closure_source_write'
                 AND t.tgtype = 29 AND t.tgenabled = 'A' AND t.tgqual IS NULL AND NOT t.tgisinternal
                 AND t.tgargs = convert_to(producer, 'UTF8') || decode('00', 'hex')
@@ -43,7 +43,7 @@ RETURNS boolean LANGUAGE sql STABLE SET search_path = pg_catalog AS $$
                 AND p.proname = 'guard_financial_source' AND p.prosecdef
           )
           AND EXISTS (
-              SELECT 1 FROM pg_trigger AS t JOIN pg_proc AS p ON p.oid = t.tgfoid
+              SELECT 1 FROM pg_catalog.pg_trigger AS t JOIN pg_catalog.pg_proc AS p ON p.oid = t.tgfoid
               WHERE t.tgrelid = c.oid AND t.tgname = 'closure_source_truncate'
                 AND t.tgtype = 34 AND t.tgenabled = 'A' AND t.tgqual IS NULL AND NOT t.tgisinternal
                 AND p.pronamespace = n.oid AND p.proowner = n.nspowner
@@ -54,7 +54,7 @@ $$;
 
 CREATE OR REPLACE FUNCTION user_owner.account_register_split_financial_producer(
     p_producer text, p_protocol integer, p_relations oid[]
-) RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
+) RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
     PERFORM user_owner.account_lock_split_financial_registration();
     IF p_protocol IS DISTINCT FROM 1 OR p_producer IS NULL
@@ -84,7 +84,7 @@ $$;
 CREATE OR REPLACE FUNCTION user_owner.account_lock_split_financial_scope(
     p_subject text, p_closed_at timestamptz, p_tenant uuid, p_expected_epoch bigint
 ) RETURNS TABLE (renter_ids uuid[], actors text[])
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
     original jsonb;
     aliases jsonb;
@@ -147,7 +147,7 @@ $$;
 
 CREATE OR REPLACE FUNCTION user_owner.account_authorize_split_financial_delete(
     p_subject text, p_closed_at timestamptz, p_tenant uuid, p_epoch bigint, p_relation oid, p_image jsonb
-) RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
+) RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
     source_name text;
 BEGIN
@@ -157,20 +157,15 @@ BEGIN
         RAISE EXCEPTION 'Registered exact TEST financial row required' USING ERRCODE = '42501';
     END IF;
     SELECT n.nspname::text || '.' || c.relname INTO STRICT source_name
-    FROM pg_class AS c JOIN pg_namespace AS n ON n.oid = c.relnamespace
+    FROM pg_catalog.pg_class AS c JOIN pg_catalog.pg_namespace AS n ON n.oid = c.relnamespace
     WHERE c.oid = p_relation;
     IF source_name = 'payment_owner.payer_mismatch_accounts' THEN
         IF p_tenant IS NOT NULL
            OR p_image->>'account_key' IS DISTINCT FROM encode(sha256(convert_to(p_subject, 'UTF8')), 'hex')
            OR (p_image->>'reserved_count')::int IS DISTINCT FROM 0
            OR (p_image->>'reserved_cents')::bigint IS DISTINCT FROM 0
-           OR ((p_image->>'last_mismatch_at') IS NULL AND (p_image->>'last_checkout_at') IS NULL)
-           OR NOT coalesce(isfinite((p_image->>'day')::date) AND isfinite(greatest(
-               (p_image->>'last_mismatch_at')::timestamptz, (p_image->>'last_checkout_at')::timestamptz
-           )) AND (greatest(
-               (p_image->>'last_mismatch_at')::timestamptz, (p_image->>'last_checkout_at')::timestamptz,
-               (p_image->>'day')::date::timestamp AT TIME ZONE 'UTC'
-           ) AT TIME ZONE 'UTC') + interval '7 years' <= transaction_timestamp() AT TIME ZONE 'UTC', false) THEN
+           OR NOT coalesce(isfinite((p_image->>'financial_retain_until')::timestamptz)
+                           AND (p_image->>'financial_retain_until')::timestamptz <= transaction_timestamp(), false) THEN
             RAISE EXCEPTION 'Unreserved native payer risk required' USING ERRCODE = '42501';
         END IF;
     ELSIF source_name = 'plane_owner.hypermesh_payment_callback_claims' THEN
@@ -189,7 +184,7 @@ $$;
 
 CREATE OR REPLACE FUNCTION user_owner.account_guard_split_financial_write(
     p_producer text, p_relation oid, p_old jsonb, p_new jsonb
-) RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
+) RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
     PERFORM test_authority.require_test_database();
     IF current_setting('transaction_isolation') <> 'read committed'
@@ -204,7 +199,7 @@ BEGIN
         RAISE EXCEPTION 'Native split financial write must retry' USING ERRCODE = '40001';
     END IF;
     IF p_new IS NULL AND EXISTS (
-        SELECT 1 FROM pg_class AS c JOIN pg_namespace AS n ON n.oid = c.relnamespace
+        SELECT 1 FROM pg_catalog.pg_class AS c JOIN pg_catalog.pg_namespace AS n ON n.oid = c.relnamespace
         WHERE c.oid = p_relation AND (n.nspname, c.relname) IN (
             ('payment_owner', 'payer_mismatch_accounts'),
             ('plane_owner', 'hypermesh_payment_callback_claims')
