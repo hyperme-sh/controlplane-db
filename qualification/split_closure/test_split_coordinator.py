@@ -79,7 +79,7 @@ def test_split_scope_and_single_use_delete_permission():
             ("payment_owner", "closure_payment_owner", (
                 ("billing", "billing_records"), ("payment", "payer_mismatch_accounts"),
                 ("payment", "payment_obligation_handoffs"), ("payment", "payment_outcome_inbox"),
-                ("payment", "service_outbox"),
+                ("payment", "service_outbox"), ("payment", "connect_payout_locations"),
             )),
             ("plane_owner", "closure_plane_owner", (
                 ("hypermesh", "hypermesh_payment_callback_claims"),
@@ -204,6 +204,10 @@ def assert_inherited_references(cursor, tenant):
     digest = "a" * 64
     assert project("payment_outcome_inbox", {"event_id": event, "payload_sha256": digest}) == {
         "state": "links", "references": [{"lease_outcome_event_id": event, "expected_payload_sha256": digest}],
+    }
+    assert project("connect_payout_locations", {"host_org_id": lease}) == unresolved
+    assert project("connect_payout_locations", {"host_org_id": lease, "enrollment_attempt_id": bill}) == {
+        "state": "links", "references": [{"host_organization_id": lease, "connect_enrollment_attempt_id": bill}],
     }
 
     handoff = {

@@ -7,6 +7,8 @@ DECLARE
     source_name text;
     payload jsonb;
     item jsonb;
+    reference_column text;
+    reference_name text;
     refs jsonb := '[]'::jsonb;
     unresolved constant jsonb := '{"state":"unresolved","references":[]}'::jsonb;
 BEGIN
@@ -72,11 +74,26 @@ BEGIN
         WHEN 'plane_owner.hypermesh_meter_admissions',
              'plane_owner.hypermesh_meter_forwards',
              'plane_owner.hypermesh_meter_readings',
-             'plane_owner.hypermesh_token_attempts' THEN
-            IF NOT coalesce(pg_input_is_valid(p_image->>'lease_id', 'uuid'), false) THEN
+             'plane_owner.hypermesh_token_attempts',
+             'plane_owner.hypermesh_trusted_meter',
+             'plane_owner.hypermesh_trusted_requests' THEN
+            reference_column := 'lease_id';
+        WHEN 'payment_owner.connect_access_results' THEN
+            reference_column := 'grant_id';
+            reference_name := 'connect_access_grant_id';
+        WHEN 'payment_owner.connect_method_changes', 'payment_owner.connect_payout_locations' THEN
+            IF NOT coalesce(pg_input_is_valid(p_image->>'host_org_id', 'uuid'), false)
+               OR NOT coalesce(pg_input_is_valid(p_image->>'enrollment_attempt_id', 'uuid'), false) THEN
                 RETURN unresolved;
             END IF;
-            item := jsonb_build_object('lease_id', (p_image->>'lease_id')::uuid);
+            item := jsonb_build_object('host_organization_id', (p_image->>'host_org_id')::uuid,
+                                       'connect_enrollment_attempt_id', (p_image->>'enrollment_attempt_id')::uuid);
+        WHEN 'payment_owner.connect_access_states', 'payment_owner.connect_postal_policy' THEN
+            reference_column := 'host_org_id';
+            reference_name := 'host_organization_id';
+        WHEN 'plane_owner.visor_bots' THEN
+            reference_column := 'owner_id';
+            reference_name := 'squad_account_owner_id';
         WHEN 'plane_owner.squad_bot_bindings' THEN
             IF NOT coalesce(p_image->>'owner_sea_pubkey' ~ '^[A-Za-z0-9_-]{43}[.][A-Za-z0-9_-]{43}$', false) THEN
                 RETURN unresolved;
@@ -109,7 +126,13 @@ BEGIN
         ELSE
             RETURN unresolved;
     END CASE;
-    IF item IS NULL THEN
+    IF reference_column IS NOT NULL THEN
+        IF NOT coalesce(pg_input_is_valid(p_image->>reference_column, 'uuid'), false) THEN
+            RETURN unresolved;
+        END IF;
+        item := jsonb_build_object(coalesce(reference_name, reference_column),
+                                   (p_image->>reference_column)::uuid);
+    ELSIF item IS NULL THEN
         IF NOT coalesce(pg_input_is_valid(payload->>'lease_id', 'uuid'), false)
            OR NOT coalesce(pg_input_is_valid(payload->>'billing_record_id', 'uuid'), false) THEN
             RETURN unresolved;
