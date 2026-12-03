@@ -35,6 +35,27 @@ CREATEROLE, superuser or BYPASSRLS. Historical backfills run under transactional
 table locks and restore forced RLS before commit. Retiring the old custody
 schema still requires every custody table to be empty.
 
+## Disposable consumer database bootstrap
+
+ACL and API Keys use the platform and events owner chains in CI. The
+`controlplane-db@v0.1.0` source checkout exposes their bootstrap through
+`controlplane_db.migrations`. Fetch the version tag selected by the consumer's
+`uv.lock` and verify that it resolves to the recorded commit before running it.
+Use the consumer's Python environment for the CLI's dependencies.
+
+After starting a disposable PostgreSQL instance, set `DATABASE_URL` to that
+instance's fixture URL and run the CLI in a separate process:
+
+```sh
+PYTHONPATH="$DB_SOURCE/src" python -P -m controlplane_db.migrations upgrade --chain platform --chain events
+```
+
+In container qualification, mount `src` read-only into the bootstrap process.
+Application and test processes continue to import installed runtime models.
+Consumers apply their own schema and seed their own test data after bootstrap.
+The shared wheel and source distribution exclude the migration runner and
+chains.
+
 ## Startup table requirements and CI
 
 `migration_chains/startup-tables.json` records the tables required by the
@@ -107,8 +128,8 @@ LICENSE/NOTICE and dependency legal texts remain in the image. Source-bundle
 records describe earlier builds only; no separate source container is introduced.
 
 The [retained-history ledger](docs/historical-distributions/README.md) binds
-flagged historical content to exact bytes and conservative dispositions. CI
-rejects inventory drift; this does not grant publication clearance.
+flagged historical content from the previous review to exact bytes and
+conservative dispositions. CI qualifies the current package and image.
 
 ## Container image selection
 
