@@ -7,6 +7,7 @@ from alembic import context
 from sqlalchemy import create_engine, pool
 
 from controlplane_db.alembic.legacy_models import Base
+from controlplane_db.session import default_database_url
 
 config = context.config
 if config.config_file_name is not None:
@@ -15,11 +16,7 @@ if config.config_file_name is not None:
 target_metadata = Base.metadata
 
 
-def get_sync_url() -> str:
-    url = os.environ.get(
-        "DATABASE_URL",
-        "postgresql+psycopg://controlplane:controlplane123@localhost:5432/controlplane",
-    )
+def get_sync_url(url: str) -> str:
     if "+asyncpg" in url:
         url = url.replace("+asyncpg", "+psycopg")
     elif url.startswith("postgresql+psycopg2://"):
@@ -33,7 +30,7 @@ def get_sync_url() -> str:
 
 def run_migrations_offline() -> None:
     context.configure(
-        url=get_sync_url(),
+        url=get_sync_url(os.environ.get("DATABASE_URL") or "postgresql+psycopg://"),
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
@@ -43,7 +40,7 @@ def run_migrations_offline() -> None:
 
 
 def run_migrations_online() -> None:
-    connectable = create_engine(get_sync_url(), poolclass=pool.NullPool)
+    connectable = create_engine(get_sync_url(default_database_url()), poolclass=pool.NullPool)
     with connectable.connect() as connection:
         context.configure(connection=connection, target_metadata=target_metadata)
         with context.begin_transaction():

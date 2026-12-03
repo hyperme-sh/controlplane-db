@@ -239,10 +239,20 @@ def test_legacy_mode_still_upgrades_without_skipping(monkeypatch):
     monkeypatch.setattr(_share_lookup_hardening, "apply", lambda connection: None)
     calls = []
     monkeypatch.setenv('CONTROLPLANE_MIGRATION_MODE', 'legacy')
+    monkeypatch.setenv('DATABASE_URL', 'postgresql://owner@db.example/db')
     monkeypatch.setattr(startup.command, 'upgrade', lambda config, target: calls.append(target))
 
     assert startup.main() == 0
     assert calls == ['head']
+
+
+def test_legacy_mode_requires_database_url_before_upgrade(monkeypatch):
+    monkeypatch.setenv('CONTROLPLANE_MIGRATION_MODE', 'legacy')
+    monkeypatch.delenv('DATABASE_URL', raising=False)
+    monkeypatch.setattr(startup.command, 'upgrade', lambda *args: pytest.fail('unexpected upgrade'))
+
+    with pytest.raises(ValueError, match='DATABASE_URL is required'):
+        startup.main()
 
 
 _RETIRED_PAYMENT_TABLES = {

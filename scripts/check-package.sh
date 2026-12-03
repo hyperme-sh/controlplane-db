@@ -48,11 +48,10 @@ import json, sys
 record = json.load(open(sys.argv[1]))
 print('BUILT_PACKAGE=' + json.dumps({key: record[key] for key in ('version', 'wheel_sha256', 'contract_sha256')}))
 PYTHON
-for qualified_manifest in releases/qualification/current/release.json releases/candidate/release.json; do
-if [[ -f "$qualified_manifest" ]]; then
-  uv run --frozen python scripts/verify_release_candidate.py "$qualified_manifest" "$scratch/contract/contract.json" "$scratch/contract/evidence.json" controlplane-db
+# Release preparation selects the declaration for the exact wheel being checked.
+if [[ -n "${RELEASE_CANDIDATE_MANIFEST:-}" ]]; then
+  uv run --frozen python scripts/verify_release_candidate.py "$RELEASE_CANDIDATE_MANIFEST" "$scratch/contract/contract.json" "$scratch/contract/evidence.json" controlplane-db
 fi
-done
 uv export --frozen --no-emit-project --format requirements-txt --output-file "$scratch/requirements.txt" >/dev/null
 uv venv --python 3.13 "$scratch/venv"
 uv pip sync --python "$scratch/venv/bin/python" "$scratch/requirements.txt"

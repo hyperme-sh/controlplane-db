@@ -26,6 +26,13 @@ budget transaction and tenant boundaries. The same command runs the historical
 upgrade tests from this checkout. Those history results do not replace the
 current package qualification.
 
+Set `DATABASE_URL` for runtime sessions and online migrations. Runtime callers
+may also pass a connection URL directly to the session helpers. Offline Alembic
+SQL generation can run without a database connection.
+
+Release preparation can set `RELEASE_CANDIDATE_MANIFEST` to verify an exact
+candidate declaration against the newly built wheel and contract.
+
 For managed PostgreSQL rehearsals, bootstrap the database and grant its migrator
 USAGE and CREATE on the database's public schema. Precreate the restricted
 `payment_mismatch_actor` NOLOGIN role and grant membership to the payment
