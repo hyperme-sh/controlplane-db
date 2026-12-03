@@ -156,12 +156,11 @@ ordinary service writes and private TEST cleanup.
 
 The private inherited-source routine accepts an image from a fenced relation
 and returns typed references for the same tenant. It recognizes the Payment
-obligation export and outcome index, owned lease meter records, known
-transport event formats, and Squad bot owner keys. Owners must resolve these
-references through their native bindings before attributing a row. In
-particular, a digest-only outcome requires verification against its original
-event, and a Squad key requires a verified same-tenant account link. Unknown
-formats and malformed or cross-tenant references report unresolved.
+outcome's recorded lease and billing IDs, owned lease meter records, known
+transport event formats, and Squad bot owner keys. Owners resolve these
+references through their native bindings before attributing a row. A Squad
+key requires a verified same-tenant account link. Unknown formats and
+malformed or cross-tenant references report unresolved.
 
 After installing native owner routines, each of the Payment and Plane
 migrators runs `split-closure-schema/grant_owner_worker.py` for the existing
