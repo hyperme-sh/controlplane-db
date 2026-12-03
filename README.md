@@ -139,3 +139,26 @@ Container builds and CI select images by version or channel tag. CI checks
 Dockerfiles, Compose files, and workflow image declarations for digest selectors.
 The container check compares the final image layers with the resolved base tag.
 The recorded layer digests under `licenses/` describe historical builds.
+
+### Private TEST financial coordination
+
+The `split-closure-schema` owner bundle is installed explicitly by the
+restricted `user_owner` migrator. It requires the database-bound TEST policy and grants the
+coordinator calls only to the concrete Payment and Plane migration owners.
+The coordinator validates installed row and truncation triggers, reads the
+original verified disposable scope from User, and binds supported erasures
+to the exact row digest and transaction. The legacy public routines remain
+the production path.
+
+This migration does not grant worker access. Worker admission requires the
+complete owner source contract and the supported native path for both
+ordinary service writes and private TEST cleanup.
+
+The private inherited-source routine accepts an image from a fenced relation
+and returns typed references for the same tenant. It recognizes the Payment
+obligation export and outcome index, owned lease meter records, known
+transport event formats, and Squad bot owner keys. Owners must resolve these
+references through their native bindings before attributing a row. In
+particular, a digest-only outcome requires verification against its original
+event, and a Squad key requires a verified same-tenant account link. Unknown
+formats and malformed or cross-tenant references report unresolved.
