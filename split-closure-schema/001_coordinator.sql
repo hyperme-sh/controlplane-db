@@ -148,13 +148,18 @@ $$;
 CREATE OR REPLACE FUNCTION user_owner.account_authorize_split_financial_delete(
     p_subject text, p_closed_at timestamptz, p_tenant uuid, p_epoch bigint, p_relation oid, p_image jsonb
 ) RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
+DECLARE
+    source_name text;
 BEGIN
     PERFORM user_owner.account_lock_split_financial_scope(p_subject, p_closed_at, p_tenant, p_epoch);
     IF p_image IS NULL OR jsonb_typeof(p_image) <> 'object'
        OR NOT EXISTS (SELECT 1 FROM user_owner.split_financial_sources WHERE relation = p_relation) THEN
         RAISE EXCEPTION 'Registered exact TEST financial row required' USING ERRCODE = '42501';
     END IF;
-    IF p_relation = to_regclass('payment_owner.payer_mismatch_accounts') THEN
+    SELECT n.nspname::text || '.' || c.relname INTO STRICT source_name
+    FROM pg_class AS c JOIN pg_namespace AS n ON n.oid = c.relnamespace
+    WHERE c.oid = p_relation;
+    IF source_name = 'payment_owner.payer_mismatch_accounts' THEN
         IF p_tenant IS NOT NULL
            OR p_image->>'account_key' IS DISTINCT FROM encode(sha256(convert_to(p_subject, 'UTF8')), 'hex')
            OR (p_image->>'reserved_count')::int IS DISTINCT FROM 0
@@ -168,7 +173,7 @@ BEGIN
            ) AT TIME ZONE 'UTC') + interval '7 years' <= transaction_timestamp() AT TIME ZONE 'UTC', false) THEN
             RAISE EXCEPTION 'Unreserved native payer risk required' USING ERRCODE = '42501';
         END IF;
-    ELSIF p_relation = to_regclass('plane_owner.hypermesh_payment_callback_claims') THEN
+    ELSIF source_name = 'plane_owner.hypermesh_payment_callback_claims' THEN
         IF p_tenant IS NULL OR p_image->>'tenant_id' IS DISTINCT FROM p_tenant::text
            OR NOT coalesce(isfinite((p_image->>'expires_at')::timestamptz)
                            AND (p_image->>'expires_at')::timestamptz <= transaction_timestamp(), false) THEN
@@ -198,8 +203,13 @@ BEGIN
     IF NOT pg_try_advisory_xact_lock_shared(hashtextextended('user_owner.split_financial_sources', 0)) THEN
         RAISE EXCEPTION 'Native split financial write must retry' USING ERRCODE = '40001';
     END IF;
-    IF p_new IS NULL AND (p_relation = to_regclass('payment_owner.payer_mismatch_accounts')
-       OR p_relation = to_regclass('plane_owner.hypermesh_payment_callback_claims')) THEN
+    IF p_new IS NULL AND EXISTS (
+        SELECT 1 FROM pg_class AS c JOIN pg_namespace AS n ON n.oid = c.relnamespace
+        WHERE c.oid = p_relation AND (n.nspname, c.relname) IN (
+            ('payment_owner', 'payer_mismatch_accounts'),
+            ('plane_owner', 'hypermesh_payment_callback_claims')
+        )
+    ) THEN
         DELETE FROM user_owner.split_financial_delete_permissions AS permission
         WHERE permission.transaction_id = pg_current_xact_id() AND permission.relation = p_relation
           AND permission.row_digest = sha256(convert_to(p_old::text, 'UTF8'));
