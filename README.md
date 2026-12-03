@@ -162,3 +162,10 @@ references through their native bindings before attributing a row. In
 particular, a digest-only outcome requires verification against its original
 event, and a Squad key requires a verified same-tenant account link. Unknown
 formats and malformed or cross-tenant references report unresolved.
+
+After installing native owner routines, each of the Payment and Plane
+migrators runs `split-closure-schema/grant_owner_worker.py` for the existing
+private worker role. The script grants schema use and the exact discovery
+and supported erasure calls. It refuses roles with inherited owner membership
+or direct access to the owner's relations. It grants no registration,
+permission-staging, or write-fence calls.
