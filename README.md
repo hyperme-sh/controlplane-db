@@ -139,3 +139,17 @@ Container builds and CI select images by version or channel tag. CI checks
 Dockerfiles, Compose files, and workflow image declarations for digest selectors.
 The container check compares the final image layers with the resolved base tag.
 The recorded layer digests under `licenses/` describe historical builds.
+
+### Private TEST financial coordination
+
+The split coordinator is installed explicitly by the restricted `user_owner`
+migrator. It requires the database-bound TEST policy and grants the
+coordinator calls only to the concrete Payment and Plane migration owners.
+The coordinator validates installed row and truncation triggers, reads the
+original verified disposable scope from User, and binds supported erasures
+to the exact row digest and transaction. The legacy public routines remain
+the production path.
+
+This migration does not grant worker access. Worker admission requires the
+complete owner source contract and the supported native path for both
+ordinary service writes and private TEST cleanup.
