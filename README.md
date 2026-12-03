@@ -142,8 +142,8 @@ The recorded layer digests under `licenses/` describe historical builds.
 
 ### Private TEST financial coordination
 
-The split coordinator is installed explicitly by the restricted `user_owner`
-migrator. It requires the database-bound TEST policy and grants the
+The `split-closure-schema` owner bundle is installed explicitly by the
+restricted `user_owner` migrator. It requires the database-bound TEST policy and grants the
 coordinator calls only to the concrete Payment and Plane migration owners.
 The coordinator validates installed row and truncation triggers, reads the
 original verified disposable scope from User, and binds supported erasures

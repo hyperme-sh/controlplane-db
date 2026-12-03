@@ -1,7 +1,6 @@
 """Install private canonical TEST owner coordination using the User migrator."""
 
 import argparse
-from importlib.resources import files
 from pathlib import Path
 
 import psycopg
@@ -19,7 +18,7 @@ _OWNER_CALLS = (
 
 def install(connection: psycopg.Connection) -> None:
     """Provision the coordinator before separate owner installations."""
-    definition = files("controlplane_db").joinpath("split_closure_schema.sql").read_text()
+    definition = Path(__file__).with_name("001_coordinator.sql").read_text()
     with connection.transaction(), connection.cursor() as cursor:
         cursor.execute("SET LOCAL search_path TO pg_catalog, pg_temp")
         cursor.execute("""

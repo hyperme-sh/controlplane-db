@@ -31,7 +31,7 @@ exclude = [
 ]
 
 [tool.hatch.build.targets.sdist]
-include = ["LICENSE", "NOTICE", "core-schema", "storage-schema", "src", "tests", "tests_contracts", "scripts", "README.md", "AGENTS.md", "pyproject.toml", "uv.lock"]
+include = ["LICENSE", "NOTICE", "core-schema", "storage-schema", "split-closure-schema", "src", "tests", "tests_contracts", "scripts", "README.md", "AGENTS.md", "pyproject.toml", "uv.lock"]
 exclude = [
     "src/controlplane_db/alembic/**",
     "src/controlplane_db/alembic.ini",

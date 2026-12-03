@@ -1,7 +1,9 @@
 """Contracts for the canonical TEST owner registration and deletion boundary."""
 
 import os
+import importlib.util
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from uuid import uuid4
 
 import psycopg
@@ -9,11 +11,16 @@ import pytest
 from psycopg import sql
 from psycopg.types.json import Jsonb
 
-from controlplane_db.split_closure import install
+spec = importlib.util.spec_from_file_location(
+    "split_closure_migration", Path(__file__).resolve().parents[2] / "split-closure-schema/migrate.py",
+)
+migration = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(migration)
 
 
 def test_split_scope_and_single_use_delete_permission():
-    connection = psycopg.connect(os.environ["TEST_DATABASE_URL"], autocommit=True)
+    url = os.environ["TEST_DATABASE_URL"].replace("postgresql+psycopg://", "postgresql://", 1)
+    connection = psycopg.connect(url, autocommit=True)
     with connection, connection.transaction(force_rollback=True), connection.cursor() as cursor:
         cursor.execute("""
             CREATE ROLE closure_user_owner;
@@ -44,8 +51,8 @@ def test_split_scope_and_single_use_delete_permission():
             CREATE POLICY tenant_scope ON user_owner.account_lifecycle_scopes
                 USING (tenant_id::text = current_setting('app.current_tenant_id', true));
         """)
-        install(connection)
-        install(connection)
+        migration.install(connection)
+        migration.install(connection)
         subject, tenant, renter, api_key = map(str, (uuid4(), uuid4(), uuid4(), uuid4()))
         closed_at = datetime.now(UTC) - timedelta(days=1)
         effects = {
