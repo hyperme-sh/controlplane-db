@@ -48,6 +48,22 @@ docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-
   --mount "type=bind,src=$PWD/scripts/runtime_surface.py,dst=/runtime_surface.py,readonly" \
   --mount "type=bind,src=$PWD,dst=/audit-root,readonly" \
   --entrypoint /opt/db/bin/python "$image" -I /audit.py installed /audit-root/src
+# Verify the owner tools and SQL are delivered outside the installed library.
+docker run --rm -i --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+  --mount "type=bind,src=$PWD/split-closure-schema,dst=/reviewed-split,readonly" \
+  --entrypoint /opt/db/bin/python "$image" -I - <<'PYTHON'
+from pathlib import Path
+import subprocess
+import sys
+
+bundle = Path('/opt/controlplane-db/split-closure-schema')
+names = {'001_coordinator.sql', '002_inherited_sources.sql', 'migrate.py', 'grant_owner_worker.py'}
+assert {path.name for path in bundle.iterdir()} == names
+for name in names:
+    assert (bundle / name).read_bytes() == Path('/reviewed-split', name).read_bytes()
+for name in ('migrate.py', 'grant_owner_worker.py'):
+    subprocess.run([sys.executable, '-I', str(bundle / name), '--help'], check=True, stdout=subprocess.DEVNULL)
+PYTHON
 bash scripts/check-library-replacement.sh "$image"
 printf 'Prepared image %s: %s\n' "$image" "$(docker image inspect "$image" --format '{{.Id}}')"
 
