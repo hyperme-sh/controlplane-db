@@ -1,4 +1,4 @@
-# Only qualified wheel bytes and hashed registry requirements enter this context.
+# Ship the qualified wheel and the separate owner migration bundle.
 FROM python:3.13-slim-bookworm AS build
 WORKDIR /build
 RUN pip install --no-cache-dir uv==0.11.26
@@ -12,6 +12,7 @@ RUN /opt/db/bin/python -I prepare_notices.py /opt/notices licenses
 
 FROM python:3.13-slim-bookworm
 COPY --from=build /opt/db /opt/db
+COPY split-closure-schema/ /opt/controlplane-db/split-closure-schema/
 COPY --from=build /opt/notices /usr/share/doc/controlplane-db/third-party
 COPY LICENSE NOTICE /usr/share/doc/controlplane-db/
 ENV PATH=/opt/db/bin:$PATH PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1

@@ -8,6 +8,9 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+SPLIT_CLOSURE_FILES = (
+    '001_coordinator.sql', '002_inherited_sources.sql', 'migrate.py', 'grant_owner_worker.py',
+)
 
 
 def prepare(distribution, output):
@@ -26,6 +29,10 @@ def prepare(distribution, output):
         shutil.copyfile(ROOT / name, output / name)
     shutil.copytree(ROOT / '.github/workflows/third-party-notices', output / 'licenses')
     shutil.copyfile(ROOT / 'scripts/prepare_notices.py', output / 'prepare_notices.py')
+    bundle = output / 'split-closure-schema'
+    bundle.mkdir()
+    for name in SPLIT_CLOSURE_FILES:
+        shutil.copyfile(ROOT / 'split-closure-schema' / name, bundle / name)
     inventory = {p.relative_to(output).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
                  for p in sorted(output.rglob('*')) if p.is_file()}
     (output / 'inventory.json').write_text(json.dumps(inventory, sort_keys=True, indent=2) + '\n')
