@@ -51,6 +51,8 @@ def install(connection: psycopg.Connection) -> None:
                 ))
         cursor.execute(sql.SQL("GRANT EXECUTE ON FUNCTION user_owner.account_require_split_open_payment_actor(text) TO {}")
                        .format(sql.Identifier(owners["payment_owner"][0])))
+        cursor.execute(sql.SQL("GRANT EXECUTE ON FUNCTION user_owner.account_require_split_open_actor(text) TO {}")
+                       .format(sql.Identifier(owners["plane_owner"][0])))
 
 
 def main() -> None:

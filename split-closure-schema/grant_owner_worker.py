@@ -9,7 +9,7 @@ from psycopg import sql
 
 _SCOPED = "(text,timestamptz,uuid,bigint,integer)"
 _WORKER_FUNCTIONS = {
-    "user_owner": ("account_require_split_financial_coverage()",),
+    "user_owner": ("account_require_split_financial_coverage()", "erase_test_subscription_links" + _SCOPED),
     "payment_owner": (
         "discover_billing_closure_sources" + _SCOPED,
         "discover_direct_payment_closure_sources" + _SCOPED,
@@ -22,6 +22,7 @@ _WORKER_FUNCTIONS = {
         "discover_subject_closure_sources" + _SCOPED,
         "discover_inherited_plane_closure_sources" + _SCOPED,
         "erase_test_expired_callback_claims" + _SCOPED,
+        "erase_test_personal_associations" + _SCOPED,
     ),
 }
 
