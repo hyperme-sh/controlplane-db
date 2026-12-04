@@ -15,6 +15,7 @@ _WORKER_FUNCTIONS = {
         "discover_direct_payment_closure_sources" + _SCOPED,
         "discover_inherited_payment_closure_sources" + _SCOPED,
         "erase_test_expired_payer_risk(text,timestamptz,bigint)",
+        "erase_test_connect_access" + _SCOPED,
     ),
     "plane_owner": (
         "discover_lease_closure_sources" + _SCOPED,

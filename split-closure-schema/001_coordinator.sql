@@ -95,6 +95,23 @@ BEGIN
 END;
 $$;
 
+CREATE OR REPLACE FUNCTION user_owner.account_require_split_open_payment_actor(p_subject text)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    PERFORM test_authority.require_test_database();
+    IF p_subject IS NULL OR length(btrim(p_subject)) NOT BETWEEN 1 AND 512
+       OR current_setting('transaction_isolation') <> 'read committed' THEN
+        RAISE EXCEPTION 'A current Payment access actor is required' USING ERRCODE = '42501';
+    END IF;
+    IF NOT pg_try_advisory_xact_lock_shared(hashtextextended('identity-retirement:' || p_subject, 0)) THEN
+        RAISE EXCEPTION 'Payment access admission must retry' USING ERRCODE = '40001';
+    END IF;
+    IF EXISTS (SELECT 1 FROM user_owner.identity_retirements WHERE subject = p_subject) THEN
+        RAISE EXCEPTION 'Retired identity cannot receive Payment access' USING ERRCODE = '42501';
+    END IF;
+END;
+$$;
+
 CREATE OR REPLACE FUNCTION user_owner.account_lock_split_financial_scope(
     p_subject text, p_closed_at timestamptz, p_tenant uuid, p_expected_epoch bigint
 ) RETURNS TABLE (renter_ids uuid[], actors text[])
@@ -151,6 +168,21 @@ BEGIN
             SELECT DISTINCT 'apikey:' || (item->>'id')::uuid::text
             FROM jsonb_array_elements(aliases) AS item ORDER BY 1
         );
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION user_owner.account_lock_split_personal_scope(
+    p_subject text, p_closed_at timestamptz, p_tenant uuid, p_expected_epoch bigint
+) RETURNS TABLE (renter_ids uuid[], actors text[])
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    RETURN QUERY SELECT scope.renter_ids, scope.actors
+    FROM user_owner.account_lock_split_financial_scope(p_subject, p_closed_at, p_tenant, p_expected_epoch) AS scope;
+    IF NOT EXISTS (
+        SELECT 1 FROM user_owner.account_lifecycles WHERE subject = p_subject AND state = 'deleting'
+    ) THEN
+        RAISE EXCEPTION 'Personal erasure must be started' USING ERRCODE = '42501';
+    END IF;
 END;
 $$;
 
@@ -228,6 +260,8 @@ REVOKE ALL ON FUNCTION user_owner.account_lock_split_financial_registration(),
     user_owner.split_financial_source_fenced(text,oid),
     user_owner.account_register_split_financial_producer(text,integer,oid[]),
     user_owner.account_require_split_financial_coverage(),
+    user_owner.account_require_split_open_payment_actor(text),
     user_owner.account_lock_split_financial_scope(text,timestamptz,uuid,bigint),
+    user_owner.account_lock_split_personal_scope(text,timestamptz,uuid,bigint),
     user_owner.account_authorize_split_financial_delete(text,timestamptz,uuid,bigint,oid,jsonb),
     user_owner.account_guard_split_financial_write(text,oid,jsonb,jsonb) FROM PUBLIC;
