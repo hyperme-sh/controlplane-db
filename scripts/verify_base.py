@@ -52,7 +52,9 @@ def verify(root, manifest, sources):
         member = stream.getmember('Python-' + record['version'] + '/LICENSE')
         if not member.isfile() or member.size > 1024 * 1024:
             raise ValueError('Invalid CPython license member')
-        if digest(stream.extractfile(member).read()) != manifest['legal_sha256']['usr/local/lib/python3.13/LICENSE.txt']:
+        minor = '.'.join(record['version'].split('.')[:2])
+        license_path = f'usr/local/lib/python{minor}/LICENSE.txt'
+        if digest(stream.extractfile(member).read()) != manifest['legal_sha256'][license_path]:
             raise ValueError('CPython source/license pairing changed')
     return {'base_packages': len(manifest['packages']), 'legal_files': len(manifest['legal_sha256']), 'publication_cleared': False}
 
