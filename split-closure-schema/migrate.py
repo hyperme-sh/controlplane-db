@@ -11,6 +11,7 @@ _OWNER_CALLS = (
     "account_lock_split_financial_registration()",
     "account_register_split_financial_producer(text,integer,oid[])",
     "account_lock_split_financial_scope(text,timestamptz,uuid,bigint)",
+    "account_lock_split_personal_scope(text,timestamptz,uuid,bigint)",
     "account_authorize_split_financial_delete(text,timestamptz,uuid,bigint,oid,jsonb)",
     "account_guard_split_financial_write(text,oid,jsonb,jsonb)",
     "account_split_inherited_references(oid,uuid,jsonb)",
@@ -48,6 +49,8 @@ def install(connection: psycopg.Connection) -> None:
                 cursor.execute(sql.SQL("GRANT EXECUTE ON FUNCTION user_owner.{} TO {}").format(
                     sql.SQL(signature), owner,
                 ))
+        cursor.execute(sql.SQL("GRANT EXECUTE ON FUNCTION user_owner.account_require_split_open_payment_actor(text) TO {}")
+                       .format(sql.Identifier(owners["payment_owner"][0])))
 
 
 def main() -> None:
