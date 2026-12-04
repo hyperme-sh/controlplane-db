@@ -45,7 +45,7 @@ exclude = [
 [dependency-groups]
 dev = [
     "pytest>=8.4.0",
-    "testcontainers[postgres]>=4.9",
+    "testcontainers[postgres]>=4.15.0",
 ]
 
 [tool.pytest.ini_options]

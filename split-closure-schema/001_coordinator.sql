@@ -81,6 +81,43 @@ BEGIN
 END;
 $$;
 
+CREATE OR REPLACE FUNCTION user_owner.account_require_split_financial_coverage()
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    PERFORM user_owner.account_lock_split_financial_registration();
+    IF (SELECT count(DISTINCT producer) FROM user_owner.split_financial_sources) <> 3
+       OR EXISTS (
+           SELECT 1 FROM user_owner.split_financial_sources AS s
+           WHERE NOT user_owner.split_financial_source_fenced(s.producer, s.relation)
+       ) THEN
+        RAISE EXCEPTION 'Complete native split financial scope required' USING ERRCODE = '42501';
+    END IF;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION user_owner.account_require_split_open_actor(p_subject text)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    PERFORM test_authority.require_test_database();
+    IF p_subject IS NULL OR length(btrim(p_subject)) NOT BETWEEN 1 AND 512
+       OR left(btrim(p_subject), 7) = 'apikey:' OR p_subject <> btrim(p_subject)
+       OR current_setting('transaction_isolation') <> 'read committed' THEN
+        RAISE EXCEPTION 'A current owner actor is required' USING ERRCODE = '42501';
+    END IF;
+    IF NOT pg_try_advisory_xact_lock_shared(hashtextextended('identity-retirement:' || p_subject, 0)) THEN
+        RAISE EXCEPTION 'Owner actor admission must retry' USING ERRCODE = '40001';
+    END IF;
+    IF EXISTS (SELECT 1 FROM user_owner.identity_retirements WHERE subject = p_subject) THEN
+        RAISE EXCEPTION 'Retired identity cannot receive owner access' USING ERRCODE = '42501';
+    END IF;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION user_owner.account_require_split_open_payment_actor(p_subject text)
+RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+    SELECT user_owner.account_require_split_open_actor(p_subject)
+$$;
+
 CREATE OR REPLACE FUNCTION user_owner.account_lock_split_financial_scope(
     p_subject text, p_closed_at timestamptz, p_tenant uuid, p_expected_epoch bigint
 ) RETURNS TABLE (renter_ids uuid[], actors text[])
@@ -91,16 +128,11 @@ DECLARE
     users jsonb;
     prior_tenant text := current_setting('app.current_tenant_id', true);
 BEGIN
-    PERFORM user_owner.account_lock_split_financial_registration();
+    PERFORM user_owner.account_require_split_financial_coverage();
     IF p_subject IS NULL OR length(btrim(p_subject)) NOT BETWEEN 1 AND 512
        OR left(p_subject, 7) = 'apikey:' OR p_closed_at IS NULL OR NOT isfinite(p_closed_at)
        OR p_closed_at > transaction_timestamp() OR p_expected_epoch IS NULL
-       OR current_setting('transaction_isolation') <> 'read committed'
-       OR (SELECT count(DISTINCT producer) FROM user_owner.split_financial_sources) <> 3
-       OR EXISTS (
-           SELECT 1 FROM user_owner.split_financial_sources AS s
-           WHERE NOT user_owner.split_financial_source_fenced(s.producer, s.relation)
-       ) THEN
+       OR current_setting('transaction_isolation') <> 'read committed' THEN
         RAISE EXCEPTION 'Complete native split financial scope required' USING ERRCODE = '42501';
     END IF;
     IF NOT pg_try_advisory_xact_lock(hashtextextended('identity-retirement:' || p_subject, 0)) THEN
@@ -142,6 +174,50 @@ BEGIN
             SELECT DISTINCT 'apikey:' || (item->>'id')::uuid::text
             FROM jsonb_array_elements(aliases) AS item ORDER BY 1
         );
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION user_owner.account_lock_split_personal_scope(
+    p_subject text, p_closed_at timestamptz, p_tenant uuid, p_expected_epoch bigint
+) RETURNS TABLE (renter_ids uuid[], actors text[])
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    RETURN QUERY SELECT scope.renter_ids, scope.actors
+    FROM user_owner.account_lock_split_financial_scope(p_subject, p_closed_at, p_tenant, p_expected_epoch) AS scope;
+    IF NOT EXISTS (
+        SELECT 1 FROM user_owner.account_lifecycles WHERE subject = p_subject AND state = 'deleting'
+    ) THEN
+        RAISE EXCEPTION 'Personal erasure must be started' USING ERRCODE = '42501';
+    END IF;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION user_owner.erase_test_subscription_links(
+    p_subject text, p_closed_at timestamptz, p_tenant uuid, p_epoch bigint, p_limit integer
+) RETURNS TABLE(processed integer, remaining boolean)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+DECLARE renters uuid[];
+    prior_tenant text := current_setting('app.current_tenant_id', true);
+    changed integer;
+BEGIN
+    IF p_limit IS NULL OR p_limit NOT BETWEEN 1 AND 100 THEN
+        RAISE EXCEPTION 'Bounded subscription link cleanup required' USING ERRCODE = '42501';
+    END IF;
+    SELECT scope.renter_ids INTO STRICT renters
+    FROM user_owner.account_lock_split_personal_scope(p_subject, p_closed_at, p_tenant, p_epoch) AS scope;
+    PERFORM set_config('app.current_tenant_id', coalesce(p_tenant::text, ''), true);
+    UPDATE user_owner.subscription_plans plan SET user_id = NULL
+    WHERE plan.tenant_id IS NOT DISTINCT FROM p_tenant AND plan.id IN (
+        SELECT owned.id FROM user_owner.subscription_plans owned
+        WHERE owned.tenant_id IS NOT DISTINCT FROM p_tenant AND owned.user_id = ANY(renters)
+        ORDER BY owned.id LIMIT p_limit FOR UPDATE NOWAIT
+    );
+    GET DIAGNOSTICS changed = ROW_COUNT;
+    RETURN QUERY SELECT changed, EXISTS (
+        SELECT 1 FROM user_owner.subscription_plans plan
+        WHERE plan.tenant_id IS NOT DISTINCT FROM p_tenant AND plan.user_id = ANY(renters)
+    );
+    PERFORM set_config('app.current_tenant_id', coalesce(prior_tenant, ''), true);
 END;
 $$;
 
@@ -218,6 +294,11 @@ $$;
 REVOKE ALL ON FUNCTION user_owner.account_lock_split_financial_registration(),
     user_owner.split_financial_source_fenced(text,oid),
     user_owner.account_register_split_financial_producer(text,integer,oid[]),
+    user_owner.account_require_split_financial_coverage(),
+    user_owner.account_require_split_open_payment_actor(text),
+    user_owner.account_require_split_open_actor(text),
     user_owner.account_lock_split_financial_scope(text,timestamptz,uuid,bigint),
+    user_owner.account_lock_split_personal_scope(text,timestamptz,uuid,bigint),
+    user_owner.erase_test_subscription_links(text,timestamptz,uuid,bigint,integer),
     user_owner.account_authorize_split_financial_delete(text,timestamptz,uuid,bigint,oid,jsonb),
     user_owner.account_guard_split_financial_write(text,oid,jsonb,jsonb) FROM PUBLIC;

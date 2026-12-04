@@ -16,6 +16,11 @@ spec = importlib.util.spec_from_file_location(
 )
 migration = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(migration)
+grant_spec = importlib.util.spec_from_file_location(
+    "split_worker_grants", Path(__file__).resolve().parents[2] / "split-closure-schema/grant_owner_worker.py",
+)
+worker_grants = importlib.util.module_from_spec(grant_spec)
+grant_spec.loader.exec_module(worker_grants)
 
 
 def test_split_scope_and_single_use_delete_permission():
@@ -27,6 +32,7 @@ def test_split_scope_and_single_use_delete_permission():
             CREATE ROLE closure_payment_owner;
             CREATE ROLE closure_plane_owner;
             CREATE ROLE closure_reader;
+            CREATE ROLE closure_worker;
             CREATE SCHEMA user_owner AUTHORIZATION closure_user_owner;
             CREATE SCHEMA payment_owner AUTHORIZATION closure_payment_owner;
             CREATE SCHEMA plane_owner AUTHORIZATION closure_plane_owner;
@@ -53,6 +59,11 @@ def test_split_scope_and_single_use_delete_permission():
         """)
         migration.install(connection)
         migration.install(connection)
+        worker_grants.grant(connection, "closure_worker")
+        cursor.execute("SET LOCAL ROLE closure_worker")
+        with pytest.raises(psycopg.errors.InsufficientPrivilege), connection.transaction():
+            cursor.execute("SELECT user_owner.account_require_split_financial_coverage()")
+        cursor.execute("SET LOCAL ROLE closure_user_owner")
         subject, tenant, renter, api_key = map(str, (uuid4(), uuid4(), uuid4(), uuid4()))
         closed_at = datetime.now(UTC) - timedelta(days=1)
         effects = {
@@ -131,7 +142,21 @@ def test_split_scope_and_single_use_delete_permission():
                 """, (producer, relations))
             cursor.execute("RESET ROLE")
 
+        cursor.execute("SET LOCAL ROLE closure_worker")
+        cursor.execute("SELECT user_owner.account_require_split_financial_coverage()")
+        with pytest.raises(psycopg.errors.InsufficientPrivilege), connection.transaction():
+            cursor.execute("SELECT * FROM user_owner.split_financial_sources")
+        cursor.execute("SET LOCAL ROLE closure_plane_owner")
+        cursor.execute("ALTER TABLE plane_owner.hypermesh_meter_forwards DISABLE TRIGGER closure_source_write")
+        cursor.execute("SET LOCAL ROLE closure_worker")
+        with pytest.raises(psycopg.errors.InsufficientPrivilege), connection.transaction():
+            cursor.execute("SELECT user_owner.account_require_split_financial_coverage()")
+        cursor.execute("SET LOCAL ROLE closure_plane_owner")
+        cursor.execute("ALTER TABLE plane_owner.hypermesh_meter_forwards ENABLE ALWAYS TRIGGER closure_source_write")
+        cursor.execute("RESET ROLE")
         cursor.execute("SET LOCAL ROLE closure_reader")
+        with pytest.raises(psycopg.errors.InsufficientPrivilege), connection.transaction():
+            cursor.execute("SELECT user_owner.account_require_split_financial_coverage()")
         with pytest.raises(psycopg.errors.InsufficientPrivilege), connection.transaction():
             cursor.execute("SELECT * FROM user_owner.account_lock_split_financial_scope(%s,%s,%s,8)",
                            (subject, closed_at, tenant))
@@ -148,6 +173,10 @@ def test_split_scope_and_single_use_delete_permission():
             assert cursor.fetchone()[0] == {"state": "links", "references": [reference]}
         cursor.execute("RESET ROLE")
         cursor.execute("SET LOCAL ROLE closure_payment_owner")
+        for actor in (subject, f"apikey:{api_key}", f" apikey:{api_key}"):
+            with pytest.raises(psycopg.errors.InsufficientPrivilege), connection.transaction():
+                cursor.execute("SELECT user_owner.account_require_split_open_payment_actor(%s)", (actor,))
+        cursor.execute("SELECT user_owner.account_require_split_open_payment_actor(%s)", (str(uuid4()),))
         assert_inherited_references(cursor, tenant)
         cursor.execute("SELECT * FROM user_owner.account_lock_split_financial_scope(%s,%s,%s,8)",
                        (subject, closed_at, tenant))

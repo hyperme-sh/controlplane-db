@@ -9,18 +9,18 @@
   "packages": [
     {
       "name": "psycopg",
-      "version": "3.3.6",
+      "version": "3.3.9",
       "sources": [
-        "psycopg-3.3.6.tar.gz",
-        "psycopg-upstream-3.3.6.tar.gz"
+        "psycopg-3.3.9.tar.gz",
+        "psycopg-upstream-3.3.9.tar.gz"
       ]
     },
     {
       "name": "psycopg-binary",
-      "version": "3.3.6",
+      "version": "3.3.9",
       "sources": [
-        "psycopg-3.3.6.tar.gz",
-        "psycopg-upstream-3.3.6.tar.gz"
+        "psycopg-3.3.9.tar.gz",
+        "psycopg-upstream-3.3.9.tar.gz"
       ]
     }
   ],
@@ -30,18 +30,6 @@
       "url": "https://codeload.github.com/postgres/postgres/tar.gz/refs/tags/REL_18_6",
       "sha256": "ff9b1187e3ab120282b9f3e09a5efba2425838b3a843150c5cb2f019f47ac400",
       "size": 29996378
-    },
-    {
-      "filename": "openssl-openssl-3.5.8.tar.gz",
-      "url": "https://codeload.github.com/openssl/openssl/tar.gz/refs/tags/openssl-3.5.8",
-      "sha256": "59f86483992995df5a213df38d93f31eeafe3b34599309b3e088ba67ca0aad9c",
-      "size": 53396153
-    },
-    {
-      "filename": "openldap-2.6.14.tgz",
-      "url": "https://www.openldap.org/software/download/OpenLDAP/openldap-release/openldap-2.6.14.tgz",
-      "sha256": "806dcd21d366428187fba3278da773d5930f774852c9e92517f950d585f19107",
-      "size": 6524817
     },
     {
       "filename": "keyutils-1.5.8-3.el7.src.rpm",
@@ -56,40 +44,10 @@
       "size": 1782723
     },
     {
-      "filename": "krb5-1.15.1-55.el7_9.src.rpm",
-      "url": "https://vault.centos.org/7.9.2009/updates/Source/SPackages/krb5-1.15.1-55.el7_9.src.rpm",
-      "sha256": "d154824d46dff5aece0cdb8e4c9df299058bacadbaf7fb16be8d9163ca2814bb",
-      "size": 11554886
-    },
-    {
       "filename": "e2fsprogs-1.42.9-19.el7.src.rpm",
       "url": "https://vault.centos.org/7.9.2009/os/Source/SPackages/e2fsprogs-1.42.9-19.el7.src.rpm",
       "sha256": "718f64bd465d1770eaf6490157a861d3dba2846b4a636a67d27bd4d38e6b86cf",
       "size": 4765994
-    },
-    {
-      "filename": "libselinux-2.5-15.el7.src.rpm",
-      "url": "https://vault.centos.org/7.9.2009/os/Source/SPackages/libselinux-2.5-15.el7.src.rpm",
-      "sha256": "978ed00b9c7ca78a51e0aff48070c69ebe4fbfca0e64f618627ebdbe8786a089",
-      "size": 311489
-    },
-    {
-      "filename": "pcre-8.32-17.el7.src.rpm",
-      "url": "https://vault.centos.org/7.9.2009/os/Source/SPackages/pcre-8.32-17.el7.src.rpm",
-      "sha256": "b96493d8ea6def2e9a40dade4feedcea2b4bbfe8ce4c13a3465e99f21ef2c43d",
-      "size": 1428012
-    },
-    {
-      "filename": "psycopg-3.3.6.tar.gz",
-      "url": "https://files.pythonhosted.org/packages/76/26/3ea4ca5eaea1c0debcdf7ee7c1613fbe721dc27a03c461c0817ffd8a0601/psycopg-3.3.6.tar.gz",
-      "sha256": "c081f2250df751a943036e42db6df4571c66cd0aabe8291a7a506512b12007d2",
-      "size": 168171
-    },
-    {
-      "filename": "psycopg-upstream-3.3.6.tar.gz",
-      "url": "https://codeload.github.com/psycopg/psycopg/tar.gz/refs/tags/3.3.6",
-      "sha256": "bfa3560402b8f8ac2bf9408c6354b5c8c951d64871629a14526f942361560836",
-      "size": 773723
     },
     {
       "filename": "libxcrypt-4.5.2.tar.xz",
@@ -109,30 +67,54 @@
       "url": "https://www.python.org/ftp/python/3.13.18/Python-3.13.18.tar.xz",
       "sha256": "abb0102e6d4ae027509bcb82327d9dd85515b44a3ba8ad538cfc5e9847029f68",
       "size": 23243936
+    },
+    {
+      "filename": "openssl-openssl-3.5.9.tar.gz",
+      "url": "https://codeload.github.com/openssl/openssl/tar.gz/refs/tags/openssl-3.5.9",
+      "sha256": "796831ec533bf41998eaaee9d632d921b8a69f57394fa4086ff01a941113d26d",
+      "size": 53459568
+    },
+    {
+      "filename": "openldap-2.6.16.tgz",
+      "url": "https://www.openldap.org/software/download/OpenLDAP/openldap-release/openldap-2.6.16.tgz",
+      "sha256": "8d8452bc3f56aa7a392c62dd377733f83d1314eed6c52fe44028439a3bb4df18",
+      "size": 6531689
+    },
+    {
+      "filename": "krb5-1.22.2.tar.gz",
+      "url": "https://codeload.github.com/krb5/krb5/tar.gz/refs/tags/krb5-1.22.2-final",
+      "sha256": "289f5bb81d1f2f8d5eecebe56a056aeed95d35fd9bb4a7071c5dd7ad4b3fe888",
+      "size": 4683231
+    },
+    {
+      "filename": "psycopg-3.3.9.tar.gz",
+      "url": "https://files.pythonhosted.org/packages/b4/74/ff710399dfa9fe9b546c2f5a05ea2f9b9d1dc2145c0b59e53a3fa2013679/psycopg-3.3.9.tar.gz",
+      "sha256": "87c1d85c3e0e88e811d3c0b3808f947bd967c6faf34af6cd86fd021f77793d6c",
+      "size": 171122
+    },
+    {
+      "filename": "psycopg-upstream-3.3.9.tar.gz",
+      "url": "https://codeload.github.com/psycopg/psycopg/tar.gz/refs/tags/3.3.9",
+      "sha256": "d22836c3db05a20f19755d21188746c9289bc439abb14d8b103241b47c57f017",
+      "size": 798795
     }
   ],
   "binary_wheel": {
-    "filename": "psycopg_binary-3.3.6-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
-    "sha256": "cec5ea900390897d0b46130f60bc2883bf19c314f9044235217c8be88b0ef269",
-    "sbom_path": "psycopg_binary-3.3.6.dist-info/sboms/auditwheel.cdx.json",
-    "sbom_sha256": "fdab71001012b530854598b80af4356d54d1b98fb3211d26037e3339a2f96ff5",
+    "filename": "psycopg_binary-3.3.9-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+    "sha256": "180e4a99904d7a77f826fbb6dd16834bb3313675d8a6f055e39742fda00c33dc",
+    "sbom_path": "psycopg_binary-3.3.9.dist-info/sboms/auditwheel.cdx.json",
+    "sbom_sha256": "c507480606d7d76a7e7f83442ec5fcbd1b4844c193d4b634842d3c78bcedc4d7",
     "members": [
-      {
-        "path": "psycopg_binary/_psycopg.cpython-313-x86_64-linux-gnu.so",
-        "sha256": "de9c644533bc4eba2a83d41ad3be2f42f388b8d70de066f1665c0ff77dad8dd8",
-        "source": "psycopg-upstream-3.3.6.tar.gz",
-        "status": "locked wheel bytes; upstream recipe or SBOM version matched"
-      },
-      {
-        "path": "psycopg_binary/pq.cpython-313-x86_64-linux-gnu.so",
-        "sha256": "6f29e232a902e4135df58fff9d26b21b575d120e4914a655984d04590e9a18a3",
-        "source": "psycopg-upstream-3.3.6.tar.gz",
-        "status": "locked wheel bytes; upstream recipe or SBOM version matched"
-      },
       {
         "path": "psycopg_binary.libs/libcom_err-2abe824b.so.2.1",
         "sha256": "5426dcb54dd01c9eedda05e2179f0e47114e8b48a534ffe9e94916e79471b257",
         "source": "e2fsprogs-1.42.9-19.el7.src.rpm",
+        "status": "locked wheel bytes; upstream recipe or SBOM version matched"
+      },
+      {
+        "path": "psycopg_binary.libs/libcom_err-55c5739a.so.3.0",
+        "sha256": "c4455194ec84307401ae1dc0049e53703d383c1f1094e613e4a54b19f90094e3",
+        "source": "krb5-1.22.2.tar.gz",
         "status": "locked wheel bytes; upstream recipe or SBOM version matched"
       },
       {
@@ -142,21 +124,21 @@
         "status": "exact upstream build-image origin and matching ELF code/read-only sections"
       },
       {
-        "path": "psycopg_binary.libs/libcrypto-2d1629ee.so.3",
-        "sha256": "ac767da23afff24a34a1a86e6464f65ff45c8e3374850c117c1cffbfcd879da0",
-        "source": "openssl-openssl-3.5.8.tar.gz",
+        "path": "psycopg_binary.libs/libcrypto-3a0647ea.so.3",
+        "sha256": "e1a48391f48cb5f8392140b43ef9f2fa52f58321f8eadd8a83dc20f7fe398b9e",
+        "source": "openssl-openssl-3.5.9.tar.gz",
         "status": "locked wheel bytes; upstream recipe or SBOM version matched"
       },
       {
-        "path": "psycopg_binary.libs/libgssapi_krb5-497db0c6.so.2.2",
-        "sha256": "ef73998b86c24e54667a843be6d589442dd082e1b9fc605aa15bcc2293858806",
-        "source": "krb5-1.15.1-55.el7_9.src.rpm",
+        "path": "psycopg_binary.libs/libgssapi_krb5-923083ce.so.2.2",
+        "sha256": "7355c441d02abe41d34959c6f51caa5fac17014799935673ad3cb987b03226e4",
+        "source": "krb5-1.22.2.tar.gz",
         "status": "locked wheel bytes; upstream recipe or SBOM version matched"
       },
       {
-        "path": "psycopg_binary.libs/libk5crypto-b1f99d5c.so.3.1",
-        "sha256": "bf04d7ebe3937aba3855c15acbd991482286a484aeea38bb9ced85e772ea2fb0",
-        "source": "krb5-1.15.1-55.el7_9.src.rpm",
+        "path": "psycopg_binary.libs/libk5crypto-459efceb.so.3.1",
+        "sha256": "f4901987c99506969fb156c455d3774fad5aad7bff950fd572dfab8a59a901a6",
+        "source": "krb5-1.22.2.tar.gz",
         "status": "locked wheel bytes; upstream recipe or SBOM version matched"
       },
       {
@@ -166,57 +148,57 @@
         "status": "locked wheel bytes; upstream recipe or SBOM version matched"
       },
       {
-        "path": "psycopg_binary.libs/libkrb5-fcafa220.so.3.3",
-        "sha256": "94dc6413050486a6c8de4b6f3bfdd288390892b72bc68580c6c53929721fa07b",
-        "source": "krb5-1.15.1-55.el7_9.src.rpm",
+        "path": "psycopg_binary.libs/libkrb5-f18b4d11.so.3.3",
+        "sha256": "066e6f8c94967fa3f91f0c723834bde429a18a387e8ec791d34ac56c05bf975b",
+        "source": "krb5-1.22.2.tar.gz",
         "status": "locked wheel bytes; upstream recipe or SBOM version matched"
       },
       {
-        "path": "psycopg_binary.libs/libkrb5support-d0bcff84.so.0.1",
-        "sha256": "0eb5322b05ac46e4db7ddb779ee0269006dd01801aaa67b84f8e7f753bfdddf2",
-        "source": "krb5-1.15.1-55.el7_9.src.rpm",
+        "path": "psycopg_binary.libs/libkrb5support-93fbab13.so.0.1",
+        "sha256": "3404c3db9216ffbbe10f13e5b65b122e1ac6744082c639891f69f0ef28711a2f",
+        "source": "krb5-1.22.2.tar.gz",
         "status": "locked wheel bytes; upstream recipe or SBOM version matched"
       },
       {
-        "path": "psycopg_binary.libs/liblber-a44a5afb.so.2.0.200",
-        "sha256": "862a4715f500831283bebf04347491b17a3adb93e56a335d00a6e1b278258929",
-        "source": "openldap-2.6.14.tgz",
+        "path": "psycopg_binary.libs/liblber-7b3e3cc5.so.2.0.200",
+        "sha256": "42e1b323980f325b3fc45b888d026a8fd8cb669997b54885f863f50e48f8f6ef",
+        "source": "openldap-2.6.16.tgz",
         "status": "locked wheel bytes; upstream recipe or SBOM version matched"
       },
       {
-        "path": "psycopg_binary.libs/libldap-7c3a4b12.so.2.0.200",
-        "sha256": "1408b751ee5e666470af890e13a508b38a57870b6a261697e27f9c6493b645fc",
-        "source": "openldap-2.6.14.tgz",
-        "status": "locked wheel bytes; upstream recipe or SBOM version matched"
-      },
-      {
-        "path": "psycopg_binary.libs/libpcre-9513aab5.so.1.2.0",
-        "sha256": "02eda850e04931656d8af81f5171bff74d8bec1553d3d85c3d32d7fc5efe8864",
-        "source": "pcre-8.32-17.el7.src.rpm",
+        "path": "psycopg_binary.libs/libldap-fb847fea.so.2.0.200",
+        "sha256": "841d1b8a667ab165835b08203fb10cf18904e161d5c3a8b1e4b2c623b04ad505",
+        "source": "openldap-2.6.16.tgz",
         "status": "locked wheel bytes; upstream recipe or SBOM version matched"
       },
       {
         "path": "psycopg_binary.libs/libpq-e9b5c9ac.so.5.18",
-        "sha256": "adee4abe45a36e8f147b15e08aceca893c255dfd4133a047884807931ca8046d",
+        "sha256": "ee8ad7e6497816c693acc1a9691528e3600db2dc0f5f97634653ec5c025ac565",
         "source": "postgres-REL_18_6.tar.gz",
         "status": "locked wheel bytes; upstream recipe or SBOM version matched"
       },
       {
         "path": "psycopg_binary.libs/libsasl2-84219a89.so.3.0.0",
-        "sha256": "e84be55110f16f7ca930af373e9f41fa7f4ec60733c013d933d1443ae5056a98",
+        "sha256": "a01821d4716316892f28751616ad586f679ec66bc18a775205e1a0fab579f00b",
         "source": "cyrus-sasl-2.1.26-24.el7_9.src.rpm",
         "status": "locked wheel bytes; upstream recipe or SBOM version matched"
       },
       {
-        "path": "psycopg_binary.libs/libselinux-0922c95c.so.1",
-        "sha256": "99e60178aed625f6d2e2af58bccf605b13619b1544058e9f985a2772affb4a88",
-        "source": "libselinux-2.5-15.el7.src.rpm",
+        "path": "psycopg_binary.libs/libssl-6a9b88ec.so.3",
+        "sha256": "5b9d9f1923a0ffd4fd2666819846d61c5bad31f1bf3a16c65bf1fccf5aa37d17",
+        "source": "openssl-openssl-3.5.9.tar.gz",
         "status": "locked wheel bytes; upstream recipe or SBOM version matched"
       },
       {
-        "path": "psycopg_binary.libs/libssl-8bd944e8.so.3",
-        "sha256": "ef566b112dc7532a689c07de999c16efda3b4872df0c9d011bdcf00b94dd8a2e",
-        "source": "openssl-openssl-3.5.8.tar.gz",
+        "path": "psycopg_binary/_psycopg.cpython-313-x86_64-linux-gnu.so",
+        "sha256": "1425f9cdc10398738c42ae424d67635a69584135ef2d2648a54fed91b35997de",
+        "source": "psycopg-upstream-3.3.9.tar.gz",
+        "status": "locked wheel bytes; upstream recipe or SBOM version matched"
+      },
+      {
+        "path": "psycopg_binary/pq.cpython-313-x86_64-linux-gnu.so",
+        "sha256": "571093052c62400b8706bb836f7c9552a91a50ace2d21c3d589bc836bcfec369",
+        "source": "psycopg-upstream-3.3.9.tar.gz",
         "status": "locked wheel bytes; upstream recipe or SBOM version matched"
       }
     ]

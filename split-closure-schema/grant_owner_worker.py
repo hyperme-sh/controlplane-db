@@ -9,17 +9,20 @@ from psycopg import sql
 
 _SCOPED = "(text,timestamptz,uuid,bigint,integer)"
 _WORKER_FUNCTIONS = {
+    "user_owner": ("account_require_split_financial_coverage()", "erase_test_subscription_links" + _SCOPED),
     "payment_owner": (
         "discover_billing_closure_sources" + _SCOPED,
         "discover_direct_payment_closure_sources" + _SCOPED,
         "discover_inherited_payment_closure_sources" + _SCOPED,
         "erase_test_expired_payer_risk(text,timestamptz,bigint)",
+        "erase_test_connect_access" + _SCOPED,
     ),
     "plane_owner": (
         "discover_lease_closure_sources" + _SCOPED,
         "discover_subject_closure_sources" + _SCOPED,
         "discover_inherited_plane_closure_sources" + _SCOPED,
         "erase_test_expired_callback_claims" + _SCOPED,
+        "erase_test_personal_associations" + _SCOPED,
     ),
 }
 
@@ -33,8 +36,8 @@ def grant(connection: psycopg.Connection, worker_role: str) -> None:
             SELECT ns.nspname
             FROM pg_namespace ns JOIN pg_roles owner ON owner.oid = ns.nspowner
             JOIN pg_roles worker ON worker.rolname = %s
-            WHERE ns.nspname IN ('payment_owner', 'plane_owner') AND owner.rolname = current_user
-              AND NOT (owner.rolsuper OR owner.rolbypassrls OR owner.rolcreaterole OR owner.rolcreatedb)
+            WHERE ns.nspname IN ('user_owner', 'payment_owner', 'plane_owner') AND owner.rolname = current_user
+              AND NOT (owner.rolsuper OR owner.rolbypassrls OR owner.rolcreaterole OR owner.rolcreatedb OR owner.rolreplication)
               AND NOT (worker.rolsuper OR worker.rolbypassrls OR worker.rolcreaterole
                        OR worker.rolcreatedb OR worker.rolreplication)
               AND NOT has_schema_privilege(worker.oid, ns.oid, 'CREATE')
@@ -46,6 +49,9 @@ def grant(connection: psycopg.Connection, worker_role: str) -> None:
               AND NOT EXISTS (
                   SELECT 1 FROM pg_class relation
                   WHERE relation.relnamespace = ns.oid AND relation.relkind IN ('r', 'p', 'v', 'm', 'f')
+                    AND (ns.nspname <> 'user_owner' OR relation.relname IN (
+                        'split_financial_sources', 'split_financial_delete_permissions'
+                    ))
                     AND (has_table_privilege(worker.oid, relation.oid, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
                          OR has_any_column_privilege(worker.oid, relation.oid, 'SELECT,INSERT,UPDATE,REFERENCES'))
               )

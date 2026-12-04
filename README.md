@@ -142,8 +142,7 @@ The recorded layer digests under `licenses/` describe historical builds.
 
 ### Private TEST financial coordination
 
-The `split-closure-schema` owner bundle is installed explicitly by the
-restricted `user_owner` migrator. It requires the database-bound TEST policy and grants the
+The TEST image delivers the owner bundle at `/opt/controlplane-db/split-closure-schema`, outside the Python wheel. The restricted `user_owner` migrator installs it explicitly with `migrate.py`. It requires the database-bound TEST policy and grants the
 coordinator calls only to the concrete Payment and Plane migration owners.
 The coordinator validates installed row and truncation triggers, reads the
 original verified disposable scope from User, and binds supported erasures
