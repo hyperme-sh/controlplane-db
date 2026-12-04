@@ -7,7 +7,8 @@ container=
 cleanup() { if [[ -n "$container" ]]; then docker rm "$container" >/dev/null; fi; rm -rf -- "$scratch"; }
 trap cleanup EXIT
 container=$(docker create "$image")
-site=/opt/db/lib/python3.13/site-packages
+site=$(docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+  --entrypoint /opt/db/bin/python "$image" -I -c 'import sysconfig; print(sysconfig.get_path("purelib"))')
 docker cp "$container:$site/psycopg" "$scratch/psycopg"
 docker cp "$container:$site/psycopg_binary" "$scratch/psycopg_binary"
 docker cp "$container:$site/psycopg_binary.libs" "$scratch/psycopg_binary.libs"
