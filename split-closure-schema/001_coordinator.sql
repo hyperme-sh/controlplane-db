@@ -100,6 +100,7 @@ RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_
 BEGIN
     PERFORM test_authority.require_test_database();
     IF p_subject IS NULL OR length(btrim(p_subject)) NOT BETWEEN 1 AND 512
+       OR left(btrim(p_subject), 7) = 'apikey:' OR p_subject <> btrim(p_subject)
        OR current_setting('transaction_isolation') <> 'read committed' THEN
         RAISE EXCEPTION 'A current Payment access actor is required' USING ERRCODE = '42501';
     END IF;

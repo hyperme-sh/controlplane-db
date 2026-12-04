@@ -173,6 +173,10 @@ def test_split_scope_and_single_use_delete_permission():
             assert cursor.fetchone()[0] == {"state": "links", "references": [reference]}
         cursor.execute("RESET ROLE")
         cursor.execute("SET LOCAL ROLE closure_payment_owner")
+        for actor in (subject, f"apikey:{api_key}", f" apikey:{api_key}"):
+            with pytest.raises(psycopg.errors.InsufficientPrivilege), connection.transaction():
+                cursor.execute("SELECT user_owner.account_require_split_open_payment_actor(%s)", (actor,))
+        cursor.execute("SELECT user_owner.account_require_split_open_payment_actor(%s)", (str(uuid4()),))
         assert_inherited_references(cursor, tenant)
         cursor.execute("SELECT * FROM user_owner.account_lock_split_financial_scope(%s,%s,%s,8)",
                        (subject, closed_at, tenant))
