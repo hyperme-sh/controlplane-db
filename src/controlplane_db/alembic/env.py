@@ -16,10 +16,9 @@ target_metadata = Base.metadata
 
 
 def get_sync_url() -> str:
-    url = os.environ.get(
-        "DATABASE_URL",
-        "postgresql+psycopg://controlplane:controlplane123@localhost:5432/controlplane",
-    )
+    url = os.environ.get("DATABASE_URL")
+    if not url:
+        raise ValueError("DATABASE_URL is required")
     if "+asyncpg" in url:
         url = url.replace("+asyncpg", "+psycopg")
     elif url.startswith("postgresql+psycopg2://"):

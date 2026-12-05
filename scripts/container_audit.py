@@ -37,7 +37,7 @@ def wheels(directory):
 
 
 def layers(archive, destination):
-    with tarfile.open(archive) as outer:
+    with tarfile.open(archive) as outer:  # NOSONAR: operator/CI tooling; paths are the caller's own arguments
         manifest = json.load(outer.extractfile('manifest.json'))
         if len(manifest) != 1:
             raise ValueError('Expected one saved image')

@@ -19,10 +19,10 @@ def normalize_database_url(url: str) -> str:
 
 
 def default_database_url() -> str:
-    return os.environ.get(
-        "DATABASE_URL",
-        "postgresql+asyncpg://controlplane_app:controlplane_app@localhost:5432/controlplane",
-    )
+    url = os.environ.get("DATABASE_URL")
+    if not url:
+        raise ValueError("DATABASE_URL is required")
+    return url
 
 
 def async_engine_from_url(url: str | None = None, *, echo: bool = False) -> AsyncEngine:

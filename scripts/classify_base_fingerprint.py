@@ -11,7 +11,7 @@ def known(finding, layers):
             and finding.get('Secret') == FINGERPRINT)
 
 if __name__ == '__main__':
-    rows = json.loads(Path(sys.argv[1]).read_text())
+    rows = json.loads(Path(sys.argv[1]).read_text())  # NOSONAR: operator/CI tooling; paths are the caller's own arguments
     unexpected = [r for r in rows if not known(r, Path(sys.argv[2]))]
     fingerprint_count = len(rows) - len(unexpected)
     from classify_source_findings import classify

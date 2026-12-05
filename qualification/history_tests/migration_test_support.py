@@ -264,7 +264,7 @@ def isolated_postgres():
                     time.sleep(0.1)
                 else:
                     raise RuntimeError(log.read_text()[-4000:])
-                yield f"postgresql+psycopg://migration@127.0.0.1:{port}/postgres"
+                yield f"postgresql+psycopg://migration@127.0.0.1:{port}/postgres"  # NOSONAR: throwaway local cluster, loopback only, deleted after the test
             finally:
                 subprocess.call([pg_ctl, "-D", str(data), "stop", "-m", "immediate"],
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

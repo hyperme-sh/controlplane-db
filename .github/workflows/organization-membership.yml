@@ -33,11 +33,11 @@ jobs:
         with:
           version: '0.11.26'
           python-version: '3.13'
-      - run: uv sync --frozen
+      - run: uv sync --frozen  # NOSONAR: locked dependencies; only this project's editable install builds
       - name: Start Infra-owned disposable PostgreSQL
         run: python3 scripts/infra-fixture/nightly/postgres.py
       - name: Check this migration only
-        run: uv run --frozen pytest -q qualification/history_tests/test_organization_membership_migration.py
+        run: uv run --no-sync pytest -q qualification/history_tests/test_organization_membership_migration.py
       - name: Clean this job's Infra fixture
         if: always()
         run: python3 scripts/infra-fixture/ci_resources.py --run "$INFRA_CI_RUN"
