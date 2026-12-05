@@ -17,7 +17,7 @@ case "$mode" in
   *) echo 'Use --contracts for offline package checks, or no argument for nightly PostgreSQL' >&2; exit 2 ;;
 esac
 uv lock --check
-uv sync --frozen --python 3.13
+uv sync --frozen --python 3.13  # NOSONAR: locked dependencies; only this project's editable install builds
 scratch=$(mktemp -d)
 finish_checks() {
   local status=$?
@@ -31,26 +31,26 @@ finish_checks() {
   exit "$status"
 }
 trap finish_checks EXIT
-uv run --frozen pytest "$test_dir" --junitxml="$scratch/source.xml"
-uv run --frozen pytest -q tests_tools
+uv run --no-sync pytest "$test_dir" --junitxml="$scratch/source.xml"
+uv run --no-sync pytest -q tests_tools
 # Frozen histories are checkout qualification, not installed-package cases.
 if [[ "$mode" == --contracts ]]; then
-  uv run --frozen pytest -q qualification/history_tests/test_owner_startup_ahead.py
+  uv run --no-sync pytest -q qualification/history_tests/test_owner_startup_ahead.py
 else
-  uv run --frozen pytest -q qualification/history_tests --junitxml="$scratch/history.xml"
-  uv run --frozen pytest -q qualification/storage_tests --junitxml="$scratch/storage.xml"
+  uv run --no-sync pytest -q qualification/history_tests --junitxml="$scratch/history.xml"
+  uv run --no-sync pytest -q qualification/storage_tests --junitxml="$scratch/storage.xml"
 fi
 uv build --out-dir "$scratch/dist"
-uv run --frozen python scripts/verify_wheel.py "$scratch/dist"
-uv run --frozen python scripts/export_release_contract.py "$scratch"/dist/*.whl --output "$scratch/contract"
-uv run --frozen python - "$scratch/contract/evidence.json" <<'PYTHON'
+uv run --no-sync python scripts/verify_wheel.py "$scratch/dist"
+uv run --no-sync python scripts/export_release_contract.py "$scratch"/dist/*.whl --output "$scratch/contract"
+uv run --no-sync python - "$scratch/contract/evidence.json" <<'PYTHON'
 import json, sys
 record = json.load(open(sys.argv[1]))
 print('BUILT_PACKAGE=' + json.dumps({key: record[key] for key in ('version', 'wheel_sha256', 'contract_sha256')}))
 PYTHON
 for qualified_manifest in releases/qualification/current/release.json releases/candidate/release.json; do
 if [[ -f "$qualified_manifest" ]]; then
-  uv run --frozen python scripts/verify_release_candidate.py "$qualified_manifest" "$scratch/contract/contract.json" "$scratch/contract/evidence.json" controlplane-db
+  uv run --no-sync python scripts/verify_release_candidate.py "$qualified_manifest" "$scratch/contract/contract.json" "$scratch/contract/evidence.json" controlplane-db
 fi
 done
 uv export --frozen --no-emit-project --format requirements-txt --output-file "$scratch/requirements.txt" >/dev/null
@@ -60,15 +60,15 @@ uv pip install --python "$scratch/venv/bin/python" --constraint "$scratch/requir
 cp -R "$test_dir" "$scratch/tests"
 (cd "$scratch" && "$scratch/venv/bin/python" -I -m pytest -c /dev/null tests --junitxml="$scratch/wheel.xml")
 # Rebuild from the sdist; a checkout must not supply omitted package files.
-uv run --frozen python - "$scratch" <<'PY'
+uv run --no-sync python - "$scratch" <<'PY'
 import pathlib, sys, tarfile
 root = pathlib.Path(sys.argv[1])
 with tarfile.open(next((root / 'dist').glob('*.tar.gz'))) as archive:
     archive.extractall(root / 'sdist', filter='data')
 PY
 uv build --wheel "$scratch"/sdist/* --out-dir "$scratch/rebuilt"
-uv run --frozen python scripts/verify_wheel.py "$scratch/rebuilt"
-uv run --frozen python scripts/export_release_contract.py "$scratch"/rebuilt/*.whl --output "$scratch/rebuilt-contract"
+uv run --no-sync python scripts/verify_wheel.py "$scratch/rebuilt"
+uv run --no-sync python scripts/export_release_contract.py "$scratch"/rebuilt/*.whl --output "$scratch/rebuilt-contract"
 cmp "$scratch/contract/contract.json" "$scratch/rebuilt-contract/contract.json"
 uv pip install --python "$scratch/venv/bin/python" --constraint "$scratch/requirements.txt" --reinstall "$scratch"/rebuilt/*.whl
 uv pip check --python "$scratch/venv/bin/python"

@@ -50,6 +50,9 @@ instance's fixture URL and run the CLI in a separate process:
 PYTHONPATH="$DB_SOURCE/src" python -P -m controlplane_db.migrations upgrade --chain platform --chain events
 ```
 
+`DATABASE_URL` is required wherever the package reads it (session, Alembic and
+legacy startup); there is no built-in default database URL or credential.
+
 In container qualification, mount `src` read-only into the bootstrap process.
 Application and test processes continue to import installed runtime models.
 Consumers apply their own schema and seed their own test data after bootstrap.

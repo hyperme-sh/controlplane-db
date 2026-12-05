@@ -14,7 +14,7 @@ def classify(findings, layers, manifest, baseline):
     required = {}
     for finding in findings:
         archive_path, separator, member = finding['File'].partition('!')
-        path = Path(archive_path).resolve()
+        path = Path(archive_path).resolve()  # NOSONAR: operator/CI tooling; paths are the caller's own arguments
         try:
             rel = path.relative_to(layers.resolve())
         except ValueError:

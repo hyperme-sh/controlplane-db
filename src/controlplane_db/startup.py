@@ -191,7 +191,9 @@ def main() -> int:
         # The mixed history is frozen; apply the forward-only security repair
         # after it, without changing historical revisions or baseline hashes.
         from controlplane_db._share_lookup_hardening import apply
-        url = os.environ.get("DATABASE_URL", "postgresql+psycopg://controlplane:controlplane123@localhost:5432/controlplane")
+        url = os.environ.get("DATABASE_URL")
+        if not url:
+            raise ValueError("DATABASE_URL is required for legacy migration")
         engine = migrations._engine(make_url(url).set(drivername="postgresql+psycopg").render_as_string(hide_password=False))
         try:
             with engine.begin() as connection:
