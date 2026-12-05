@@ -239,6 +239,7 @@ def test_legacy_mode_still_upgrades_without_skipping(monkeypatch):
     monkeypatch.setattr(_share_lookup_hardening, "apply", lambda connection: None)
     calls = []
     monkeypatch.setenv('CONTROLPLANE_MIGRATION_MODE', 'legacy')
+    monkeypatch.setenv('DATABASE_URL', 'postgresql+psycopg://localhost/controlplane')
     monkeypatch.setattr(startup.command, 'upgrade', lambda config, target: calls.append(target))
 
     assert startup.main() == 0
