@@ -28,7 +28,8 @@ def test_registry_manifest_digest_must_match():
     with pytest.raises(ValueError,match='manifest bytes'):registry.inventory(request)
 
 
-def test_old_layer_inspection_rejects_traversal_and_observes_root_user(tmp_path):
+def test_old_layer_inspection_rejects_traversal_and_observes_root_user(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
     import io
     import tarfile
     spec=importlib.util.spec_from_file_location('inspect_old',ROOT/'scripts/inspect-container.py')
