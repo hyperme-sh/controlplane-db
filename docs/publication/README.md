@@ -35,9 +35,7 @@ The 236 initial secret-scanner matches are SHA-256 entries in retained migration
 inventories, each verified against reachable source bytes. Exceptions bind the
 whole exported blob hash, rule and start/end lines from that review.
 The NOTICE addition changes only legal package metadata: CI confirmed the runtime
-contract digest is unchanged. Prior candidate files are retained under
-`releases/qualification/snapshots/pre-notice-*`; current candidate records name
-the newly built wheel bytes without changing version 0.1.0.
+contract digest is unchanged.
 
 The [source and replacement record](../../licenses/SOURCES.md) covers the locked
 psycopg runtime and its native dependencies. It does not grant publication clearance.
