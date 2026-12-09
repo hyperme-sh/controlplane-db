@@ -29,7 +29,7 @@ def apply(connection,schema,runtime_role):
                 for name in ('storage_media_objects','storage_media_refs'):
                     cursor.execute('SELECT to_regclass(%s)',(schema+'.'+name,))
                     if cursor.fetchone()[0] is None:raise ValueError('Storage media schema incomplete')
-                return False
+                return base.widen_owner_identifiers(cursor, 'media')
             for name in ('storage_media_objects','storage_media_refs'):
                 cursor.execute('SELECT to_regclass(%s)',(schema+'.'+name,))
                 if cursor.fetchone()[0] is not None:raise ValueError('Storage media schema incomplete')
@@ -39,6 +39,7 @@ def apply(connection,schema,runtime_role):
             cursor.execute(sql.SQL('GRANT SELECT,INSERT,UPDATE ON storage_media_objects TO {}').format(sql.Identifier(runtime_role)))
             cursor.execute(sql.SQL('GRANT SELECT,INSERT,DELETE ON storage_media_refs TO {}').format(sql.Identifier(runtime_role)))
             cursor.execute(sql.SQL('GRANT EXECUTE ON FUNCTION storage_media_object_transition(),storage_media_ref_transition() TO {}').format(sql.Identifier(runtime_role)))
+            base.widen_owner_identifiers(cursor, 'media')
     return True
 
 

@@ -16,6 +16,31 @@ def name(value):
     return value
 
 
+def widen_owner_identifiers(cursor, kind):
+    """Upgrade the two original ID constraints under the baseline migration lock."""
+    id_column, prefix = {'group': ('set_id', 'set'), 'media': ('object_id', 'media')}[kind]
+    table = 'storage_' + kind + '_objects'
+    owner_pattern = r'^([A-Za-z0-9_-]{43}\.[A-Za-z0-9_-]{43}|[A-Za-z0-9_-]{64}\.[A-Za-z0-9_-]{64})$'
+    id_pattern = '^' + prefix + '_p_([a-f0-9]{128}|[a-f0-9]{192})_[a-f0-9]{32}$'
+    changed = False
+    for column, pattern in ((id_column, id_pattern), ('owner_principal', owner_pattern)):
+        original = f'{table}_{column}_check'
+        upgraded = f'{table}_{column}_v2_check'
+        cursor.execute('SELECT conname FROM pg_catalog.pg_constraint '
+                       "WHERE conrelid=%s::regclass AND contype='c' AND convalidated "
+                       'AND conname IN (%s,%s)', (table, original, upgraded))
+        names = cursor.fetchall()
+        if names == [(upgraded,)]:
+            continue
+        if names != [(original,)]:
+            raise ValueError('Storage owner constraint state differs')
+        cursor.execute(sql.SQL('ALTER TABLE {} DROP CONSTRAINT {}, ADD CONSTRAINT {} CHECK ({} ~ {})')
+                       .format(sql.Identifier(table), sql.Identifier(original), sql.Identifier(upgraded),
+                               sql.Identifier(column), sql.Literal(pattern)))
+        changed = True
+    return changed
+
+
 def apply(connection, schema, runtime_role):
     schema, runtime_role = name(schema), name(runtime_role)
     raw = DDL.read_bytes()

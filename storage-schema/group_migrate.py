@@ -29,7 +29,7 @@ def apply(connection,schema,runtime_role):
                 for name in ('storage_group_objects','storage_group_refs'):
                     cursor.execute('SELECT to_regclass(%s)',(schema+'.'+name,))
                     if cursor.fetchone()[0] is None:raise ValueError('Storage group schema incomplete')
-                return False
+                return base.widen_owner_identifiers(cursor, 'group')
             for name in ('storage_group_objects','storage_group_refs'):
                 cursor.execute('SELECT to_regclass(%s)',(schema+'.'+name,))
                 if cursor.fetchone()[0] is not None:raise ValueError('Storage group schema incomplete')
@@ -39,6 +39,7 @@ def apply(connection,schema,runtime_role):
             cursor.execute(sql.SQL('GRANT SELECT,INSERT,UPDATE ON storage_group_objects TO {}').format(sql.Identifier(runtime_role)))
             cursor.execute(sql.SQL('GRANT SELECT,INSERT,DELETE ON storage_group_refs TO {}').format(sql.Identifier(runtime_role)))
             cursor.execute(sql.SQL('GRANT EXECUTE ON FUNCTION storage_group_object_transition(),storage_group_ref_transition() TO {}').format(sql.Identifier(runtime_role)))
+            base.widen_owner_identifiers(cursor, 'group')
     return True
 
 
