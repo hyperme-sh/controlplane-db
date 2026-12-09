@@ -16,6 +16,15 @@ def name(value):
     return value
 
 
+def upgrade_owner_schema(connection, schema, runtime_role, kind, baseline):
+    with connection.transaction():
+        created = baseline(connection, schema, runtime_role)
+        # The baseline advisory lock and search path last through this outer transaction.
+        with connection.cursor() as cursor:
+            upgraded = widen_owner_identifiers(cursor, kind)
+    return created or upgraded
+
+
 def widen_owner_identifiers(cursor, kind):
     """Upgrade the two original ID constraints under the baseline migration lock."""
     id_column, prefix = {'group': ('set_id', 'set'), 'media': ('object_id', 'media')}[kind]

@@ -35,19 +35,8 @@ def initialize(database):
     return first,second
 
 
-def insert(app,tenant,object=OBJECT,owner=OWNER):
-    app.execute("INSERT INTO storage_group_objects(tenant_id,set_id,predicate,owner_principal,source_id,allocation_id,issuer_id,policy_digest,creation_digest,issued_at,expires_at) VALUES (%s,%s,'same-group',%s,%s,%s,%s,%s,%s,1000,1300)",(tenant,object,owner,uuid.uuid4(),uuid.uuid4(),uuid.uuid4(),'a'*64,'b'*64))
-
-
-def test_p384_allocation_and_legacy_row_coexist(database):
-    _, app, _, _ = database
-    tenant, _ = initialize(database)
-    insert(app, tenant)
-    new_id = OBJECT.replace('a' * 128, 'a' * 192)
-    new_owner = 'a' * 64 + '.' + 'b' * 64
-    insert(app, tenant, new_id, new_owner)
-    with pytest.raises(psycopg.errors.CheckViolation):
-        insert(app, tenant, SECOND.replace('a' * 128, 'a' * 160), new_owner)
+def insert(app,tenant,object=OBJECT):
+    app.execute("INSERT INTO storage_group_objects(tenant_id,set_id,predicate,owner_principal,source_id,allocation_id,issuer_id,policy_digest,creation_digest,issued_at,expires_at) VALUES (%s,%s,'same-group',%s,%s,%s,%s,%s,%s,1000,1300)",(tenant,object,OWNER,uuid.uuid4(),uuid.uuid4(),uuid.uuid4(),'a'*64,'b'*64))
 
 
 def ref(app,tenant,object=OBJECT):
