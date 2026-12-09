@@ -12,7 +12,7 @@ base=importlib.util.module_from_spec(spec);spec.loader.exec_module(base)
 DDL=ROOT/'004_group_objects.sql'
 
 
-def apply(connection,schema,runtime_role):
+def _baseline(connection,schema,runtime_role):
     schema,runtime_role=base.name(schema),base.name(runtime_role)
     raw=DDL.read_bytes();digest=hashlib.sha256(raw).hexdigest()
     with connection.transaction():
@@ -40,6 +40,10 @@ def apply(connection,schema,runtime_role):
             cursor.execute(sql.SQL('GRANT SELECT,INSERT,DELETE ON storage_group_refs TO {}').format(sql.Identifier(runtime_role)))
             cursor.execute(sql.SQL('GRANT EXECUTE ON FUNCTION storage_group_object_transition(),storage_group_ref_transition() TO {}').format(sql.Identifier(runtime_role)))
     return True
+
+
+def apply(connection, schema, runtime_role):
+    return base.upgrade_owner_schema(connection, schema, runtime_role, 'group', _baseline)
 
 
 if __name__=='__main__':

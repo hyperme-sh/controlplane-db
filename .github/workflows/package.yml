@@ -58,6 +58,14 @@ jobs:
           GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID"
           GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT"
           bash scripts/check-container.sh
+      - name: Export qualified storage schema source for consumers
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: storage-schema-source
+          path: ${{ env.RELEASE_ARTIFACT_DIR }}/controlplane_db-*.tar.gz
+          if-no-files-found: error
+          retention-days: 7
       - name: Remove build-local package output
         if: always()
         run: rm -rf -- "$RELEASE_ARTIFACT_DIR"

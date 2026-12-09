@@ -12,7 +12,7 @@ base=importlib.util.module_from_spec(spec);spec.loader.exec_module(base)
 DDL=ROOT/'002_media_objects.sql'
 
 
-def apply(connection,schema,runtime_role):
+def _baseline(connection,schema,runtime_role):
     schema,runtime_role=base.name(schema),base.name(runtime_role)
     raw=DDL.read_bytes();digest=hashlib.sha256(raw).hexdigest()
     with connection.transaction():
@@ -40,6 +40,10 @@ def apply(connection,schema,runtime_role):
             cursor.execute(sql.SQL('GRANT SELECT,INSERT,DELETE ON storage_media_refs TO {}').format(sql.Identifier(runtime_role)))
             cursor.execute(sql.SQL('GRANT EXECUTE ON FUNCTION storage_media_object_transition(),storage_media_ref_transition() TO {}').format(sql.Identifier(runtime_role)))
     return True
+
+
+def apply(connection, schema, runtime_role):
+    return base.upgrade_owner_schema(connection, schema, runtime_role, 'media', _baseline)
 
 
 if __name__=='__main__':

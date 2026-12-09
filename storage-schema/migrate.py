@@ -16,6 +16,41 @@ def name(value):
     return value
 
 
+def upgrade_owner_schema(connection, schema, runtime_role, kind, baseline):
+    with connection.transaction():
+        created = baseline(connection, schema, runtime_role)
+        # The baseline advisory lock and search path last through this outer transaction.
+        with connection.cursor() as cursor:
+            upgraded = require_p384_owner_identifiers(cursor, kind)
+    return created or upgraded
+
+
+def require_p384_owner_identifiers(cursor, kind):
+    """Upgrade the two original ID constraints under the baseline migration lock."""
+    id_column, prefix = {'group': ('set_id', 'set'), 'media': ('object_id', 'media')}[kind]
+    table = 'storage_' + kind + '_objects'
+    owner_pattern = r'^[A-Za-z0-9_-]{64}\.[A-Za-z0-9_-]{64}$'
+    id_pattern = '^' + prefix + '_p_[a-f0-9]{192}_[a-f0-9]{32}$'
+    changed = False
+    for column, pattern in ((id_column, id_pattern), ('owner_principal', owner_pattern)):
+        original = f'{table}_{column}_check'
+        previous = f'{table}_{column}_v2_check'
+        upgraded = f'{table}_{column}_v3_check'
+        cursor.execute('SELECT conname FROM pg_catalog.pg_constraint '
+                       "WHERE conrelid=%s::regclass AND contype='c' AND convalidated "
+                       'AND conname IN (%s,%s,%s)', (table, original, previous, upgraded))
+        names = cursor.fetchall()
+        if names == [(upgraded,)]:
+            continue
+        if names not in ([(original,)], [(previous,)]):
+            raise ValueError('Storage owner constraint state differs')
+        cursor.execute(sql.SQL('ALTER TABLE {} DROP CONSTRAINT {}, ADD CONSTRAINT {} CHECK ({} ~ {})')
+                       .format(sql.Identifier(table), sql.Identifier(names[0][0]), sql.Identifier(upgraded),
+                               sql.Identifier(column), sql.Literal(pattern)))
+        changed = True
+    return changed
+
+
 def apply(connection, schema, runtime_role):
     schema, runtime_role = name(schema), name(runtime_role)
     raw = DDL.read_bytes()

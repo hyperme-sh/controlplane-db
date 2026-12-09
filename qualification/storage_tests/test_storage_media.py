@@ -13,9 +13,9 @@ ROOT=Path(__file__).resolve().parents[2]
 spec=importlib.util.spec_from_file_location('storage_media_migrate',ROOT/'storage-schema/media_migrate.py')
 media=importlib.util.module_from_spec(spec);spec.loader.exec_module(media)
 pytestmark=pytest.mark.integration
-OWNER='a'*43+'.'+'b'*43
-OBJECT='media_p_'+'a'*128+'_'+'b'*32
-SECOND='media_p_'+'a'*128+'_'+'c'*32
+OWNER='a'*64+'.'+'b'*64
+OBJECT='media_p_'+'a'*192+'_'+'b'*32
+SECOND='media_p_'+'a'*192+'_'+'c'*32
 DIGEST='d'*64
 
 
@@ -58,7 +58,7 @@ def test_retirement_is_monotonic_and_shared_references_survive(database):
     assert app.execute('SELECT object_id FROM storage_media_refs WHERE digest=%s',(DIGEST,)).fetchall()==[(SECOND,)]
     for query in ["UPDATE storage_media_objects SET phase=0,deletion_command=NULL WHERE object_id=%s",
                   "UPDATE storage_media_objects SET deletion_command='"+'f'*64+"' WHERE object_id=%s",
-                  "UPDATE storage_media_objects SET owner_principal='"+('c'*43+'.'+'d'*43)+"' WHERE object_id=%s"]:
+                  "UPDATE storage_media_objects SET owner_principal='"+('c'*64+'.'+'d'*64)+"' WHERE object_id=%s"]:
         with pytest.raises(psycopg.errors.RaiseException):app.execute(query,(OBJECT,))
     with pytest.raises(psycopg.errors.InsufficientPrivilege):app.execute('DELETE FROM storage_media_objects')
     with pytest.raises(psycopg.errors.UniqueViolation):insert(app,tenant)

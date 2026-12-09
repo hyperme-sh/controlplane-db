@@ -13,9 +13,9 @@ ROOT=Path(__file__).resolve().parents[2]
 spec=importlib.util.spec_from_file_location('storage_group_migrate',ROOT/'storage-schema/group_migrate.py')
 group=importlib.util.module_from_spec(spec);spec.loader.exec_module(group)
 pytestmark=pytest.mark.integration
-OWNER='a'*43+'.'+'b'*43
-OBJECT='set_p_'+'a'*128+'_'+'b'*32
-SECOND='set_p_'+'a'*128+'_'+'c'*32
+OWNER='a'*64+'.'+'b'*64
+OBJECT='set_p_'+'a'*192+'_'+'b'*32
+SECOND='set_p_'+'a'*192+'_'+'c'*32
 DIGEST='d'*64
 
 
@@ -58,7 +58,7 @@ def test_retirement_is_monotonic_and_shared_references_survive(database):
     assert app.execute('SELECT set_id FROM storage_group_refs WHERE digest=%s',(DIGEST,)).fetchall()==[(SECOND,)]
     for query in ["UPDATE storage_group_objects SET phase=0,deletion_command=NULL WHERE set_id=%s",
                   "UPDATE storage_group_objects SET deletion_command='"+'f'*64+"' WHERE set_id=%s",
-                  "UPDATE storage_group_objects SET owner_principal='"+('c'*43+'.'+'d'*43)+"' WHERE set_id=%s"]:
+                  "UPDATE storage_group_objects SET owner_principal='"+('c'*64+'.'+'d'*64)+"' WHERE set_id=%s"]:
         with pytest.raises(psycopg.errors.RaiseException):app.execute(query,(OBJECT,))
     with pytest.raises(psycopg.errors.InsufficientPrivilege):app.execute('DELETE FROM storage_group_objects')
     with pytest.raises(psycopg.errors.UniqueViolation):insert(app,tenant)
@@ -126,9 +126,9 @@ def test_allocation_identifier_cannot_move_to_another_source(database):
 
 def test_group_and_wrap_capacity_are_reserved_before_provider_writes(database):
     _,app,_,_=database;tenant,_=initialize(database)
-    for i in range(64):insert(app,tenant,'set_p_'+'a'*128+'_'+f'{i:032x}')
+    for i in range(64):insert(app,tenant,'set_p_'+'a'*192+'_'+f'{i:032x}')
     with pytest.raises(psycopg.errors.RaiseException,match='capacity'):insert(app,tenant)
-    set_id='set_p_'+'a'*128+'_'+'0'*32
+    set_id='set_p_'+'a'*192+'_'+'0'*32
     app.execute("INSERT INTO storage_group_refs SELECT %s,%s,lpad(to_hex(n),64,'0'),65536 FROM generate_series(1,4096) AS n",(tenant,set_id))
     with pytest.raises(psycopg.errors.RaiseException,match='capacity'):
         app.execute('INSERT INTO storage_group_refs VALUES (%s,%s,%s,1)',(tenant,set_id,'f'*64))
