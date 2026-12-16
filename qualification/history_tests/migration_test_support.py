@@ -227,7 +227,7 @@ def isolated_postgres():
     @contextmanager
     def _from_container():
         from testcontainers.postgres import PostgresContainer
-        image = "postgres:17@sha256:3b0cda93be7c8dba2ed484d19393d93845dc3dafb88973e248ba8e6d99d784e1"
+        image = "postgres:17.12@sha256:2c8b5bd9fc09bfde001dd6a6f7cd19294a20be098d555b64c945a1de8a233a49"
         with PostgresContainer(image, username="migration", password="local-test-only", dbname="source") as pg:
             yield normalize_sync_sqlalchemy_url(pg.get_connection_url())
 
