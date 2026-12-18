@@ -126,14 +126,14 @@
       {
         "path": "psycopg_binary.libs/libcom_err-55c5739a.so.3.0",
         "sha256": "c4455194ec84307401ae1dc0049e53703d383c1f1094e613e4a54b19f90094e3",
-        "source": "e2fsprogs-1.42.9-19.el7.src.rpm",
+        "source": "krb5-1.22.2.tar.gz",
         "status": "locked wheel bytes; upstream recipe or SBOM version matched"
       },
       {
         "path": "psycopg_binary.libs/libcrypt-bc2db45e.so.1",
         "sha256": "e2a6f6ff300e287a60dfc0c6fdb76ee01e333068df7c60b4e87453d942ccda65",
         "source": "libxcrypt-4.5.2.tar.xz",
-        "status": "locked wheel bytes; upstream recipe or SBOM version matched"
+        "status": "exact upstream build-image origin and matching ELF code/read-only sections"
       },
       {
         "path": "psycopg_binary.libs/libcrypto-68d0580c.so.3",

@@ -31,4 +31,4 @@ docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-
   --mount "type=bind,src=$scratch/psycopg_binary,dst=$site/psycopg_binary,readonly" \
   --mount "type=bind,src=$scratch/psycopg_binary.libs,dst=$site/psycopg_binary.libs,readonly" \
   --entrypoint /opt/db/bin/python "$image" -I -c \
-  'import psycopg; assert psycopg.replacement_contract_marker; assert psycopg.pq.__impl__ == "binary"; assert psycopg.pq.version() == 180006; print("Modified psycopg package, extensions and libpq loaded")'
+  'import psycopg; assert psycopg.replacement_contract_marker; assert psycopg.pq.__impl__ == "binary"; assert psycopg.pq.version() == 180007; print("Modified psycopg package, extensions and libpq loaded")'
