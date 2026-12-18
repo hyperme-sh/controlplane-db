@@ -51,10 +51,28 @@
       "basis": "preferred upstream source"
     },
     {
+      "filename": "manylinux-libxcrypt-binary.tar.gz",
+      "url": "https://quay.io/v2/pypa/manylinux2014_x86_64/blobs/sha256:0ed130695b570a3871c0dc35e45a7f4307541729e71c9796279b66eefa34c6db",
+      "sha256": "0ed130695b570a3871c0dc35e45a7f4307541729e71c9796279b66eefa34c6db",
+      "size": 380488
+    },
+    {
       "filename": "Python-3.13.18.tar.xz",
       "url": "https://www.python.org/ftp/python/3.13.18/Python-3.13.18.tar.xz",
       "sha256": "abb0102e6d4ae027509bcb82327d9dd85515b44a3ba8ad538cfc5e9847029f68",
       "size": 23243936
+    },
+    {
+      "filename": "openldap-2.6.16.tgz",
+      "url": "https://www.openldap.org/software/download/OpenLDAP/openldap-release/openldap-2.6.16.tgz",
+      "sha256": "8d8452bc3f56aa7a392c62dd377733f83d1314eed6c52fe44028439a3bb4df18",
+      "size": 6531689
+    },
+    {
+      "filename": "krb5-1.22.2.tar.gz",
+      "url": "https://codeload.github.com/krb5/krb5/tar.gz/refs/tags/krb5-1.22.2-final",
+      "sha256": "289f5bb81d1f2f8d5eecebe56a056aeed95d35fd9bb4a7071c5dd7ad4b3fe888",
+      "size": 4683231
     },
     {
       "filename": "psycopg-3.3.10.tar.gz",
@@ -79,24 +97,6 @@
       "url": "https://codeload.github.com/openssl/openssl/tar.gz/refs/tags/openssl-3.5.10",
       "sha256": "e828336126e9435ae3a2e066efc0b1c9126a3bfe253454d34d2571d998cac8c1",
       "size": 53513154
-    },
-    {
-      "filename": "openldap-2.6.16.tgz",
-      "url": "https://www.openldap.org/software/download/OpenLDAP/openldap-release/openldap-2.6.16.tgz",
-      "sha256": "8d8452bc3f56aa7a392c62dd377733f83d1314eed6c52fe44028439a3bb4df18",
-      "size": 6531689
-    },
-    {
-      "filename": "krb5-1.22.2.tar.gz",
-      "url": "https://kerberos.org/dist/krb5/1.22/krb5-1.22.2.tar.gz",
-      "sha256": "3243ffbc8ea4d4ac22ddc7dd2a1dc54c57874c40648b60ff97009763554eaf13",
-      "size": 8747729
-    },
-    {
-      "filename": "manylinux-libxcrypt-binary.tar.gz",
-      "url": "https://quay.io/v2/pypa/manylinux2014_x86_64/blobs/sha256:0ed130695b570a3871c0dc35e45a7f4307541729e71c9796279b66eefa34c6db",
-      "sha256": "0ed130695b570a3871c0dc35e45a7f4307541729e71c9796279b66eefa34c6db",
-      "size": 380488
     }
   ],
   "binary_wheel": {
