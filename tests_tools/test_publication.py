@@ -26,25 +26,79 @@ def test_unsafe_or_unauthorized_tag_forms_fail(channel, version):
     with pytest.raises(ValueError): publication.publication_plan(REVISION, IMAGE, channel, version)
 
 
+def _inspect_local(image_ref, change):
+    if change == 'id' and image_ref == IMAGE:
+        image_id = 'wrong'
+    elif change == 'remote' and image_ref != IMAGE:
+        image_id = 'wrong'
+    else:
+        image_id = IMAGE
+    revision = REVISION if change != 'revision' else 'wrong'
+    return SimpleNamespace(stdout=json.dumps([{'Id': image_id,
+        'Config': {'Labels': {'org.opencontainers.image.revision': revision}}}]))
+
+
+def _missing_registry(*_args, **_kwargs):
+    return SimpleNamespace(returncode=1, stdout='', stderr='not found')
+
+
 @pytest.mark.parametrize('change', [None, 'id', 'revision', 'push', 'remote'])
 def test_publish_checks_identity_and_cleans_local_tag(change):
     calls = []
     def run(args, **kwargs):
         calls.append(args)
+        if args[:4] == ['docker', 'buildx', 'imagetools', 'inspect']:
+            return _missing_registry()
         if args[1:3] == ['image', 'inspect']:
-            return SimpleNamespace(stdout=json.dumps([{'Id': IMAGE if change != 'id' and not (change == 'remote' and args[-1] != IMAGE) else 'wrong',
-                'Config': {'Labels': {'org.opencontainers.image.revision': REVISION if change != 'revision' else 'wrong'}}}]))
-        if args[1] == 'push' and change == 'push': raise RuntimeError('push refused')
+            return _inspect_local(args[-1], change)
+        if args[1] == 'push' and change == 'push':
+            raise RuntimeError('push refused')
     plan = publication.publication_plan(REVISION, IMAGE, 'latest')
     if change:
-        with pytest.raises((ValueError, RuntimeError)): publication.publish(plan, run)
-    else: publication.publish(plan, run)
+        with pytest.raises((ValueError, RuntimeError)):
+            publication.publish(plan, run)
+    else:
+        publication.publish(plan, run)
     if change in ('id', 'revision'):
         assert len(calls) == 1
     else:
         assert calls[1] == ['docker', 'tag', IMAGE, plan['targets'][0]]
         cleaned = plan['targets'][0] if change in ('push', 'remote') else plan['targets'][-1]
         assert calls[-1] == ['docker', 'image', 'rm', cleaned]
+
+
+def test_rerun_reuses_existing_immutable_sha_tag_without_republishing():
+    plan = publication.publication_plan(REVISION, IMAGE, 'latest')
+    sha_target, latest_target = plan['targets'][1], plan['targets'][0]
+    pushes = []
+    def run(args, **kwargs):
+        if args[:4] == ['docker', 'buildx', 'imagetools', 'inspect']:
+            assert args[4] == sha_target
+            return SimpleNamespace(returncode=0,
+                                   stdout=json.dumps({'manifest': {'digest': IMAGE}}))
+        if args[1:3] == ['image', 'inspect']:
+            return _inspect_local(args[-1], None)
+        if args[1] == 'push':
+            pushes.append(args[-1])
+        return SimpleNamespace(returncode=0, stdout='', stderr='')
+    publication.publish(plan, run)
+    assert pushes == [latest_target]
+
+
+def test_rerun_refuses_to_overwrite_immutable_sha_tag_with_different_bytes():
+    plan = publication.publication_plan(REVISION, IMAGE, 'latest')
+    sha_target = plan['targets'][1]
+    different = 'sha256:' + 'c' * 64
+    def run(args, **kwargs):
+        if args[:4] == ['docker', 'buildx', 'imagetools', 'inspect']:
+            assert args[4] == sha_target
+            return SimpleNamespace(returncode=0,
+                                   stdout=json.dumps({'digest': different}))
+        if args[1:3] == ['image', 'inspect']:
+            return _inspect_local(IMAGE, None)
+        return SimpleNamespace(returncode=0, stdout='', stderr='')
+    with pytest.raises(ValueError, match='different image bytes'):
+        publication.publish(plan, run)
 
 
 def test_active_publication_is_main_only_and_latest_only():
