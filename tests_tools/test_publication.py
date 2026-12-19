@@ -14,7 +14,23 @@ spec.loader.exec_module(publication)
 SCRIPT = Path(__file__).resolve().parents[1] / 'scripts/publish_container.py'
 REVISION = 'a' * 40
 IMAGE = 'sha256:' + 'b' * 64
-CONFIG_DIGEST_FORMAT = publication.CONFIG_DIGEST_FORMAT
+
+
+def _raw_image_manifest(config_digest):
+    return json.dumps({
+        'schemaVersion': 2,
+        'mediaType': 'application/vnd.docker.distribution.manifest.v2+json',
+        'config': {
+            'mediaType': 'application/vnd.docker.container.image.v1+json',
+            'size': 8426,
+            'digest': config_digest,
+        },
+        'layers': [{
+            'mediaType': 'application/vnd.docker.image.rootfs.diff.tar.gzip',
+            'size': 3910579,
+            'digest': 'sha256:' + 'e' * 64,
+        }],
+    })
 
 
 def test_latest_channel_includes_immutable_sha_tag():
@@ -47,20 +63,24 @@ def _missing_registry(*_args, **_kwargs):
     return SimpleNamespace(returncode=1, stdout='', stderr='manifest unknown')
 
 
-def _registry_config_digest(stdout):
-    return SimpleNamespace(returncode=0, stdout=stdout, stderr='')
+def _raw_registry_manifest(config_digest):
+    return SimpleNamespace(returncode=0, stdout=_raw_image_manifest(config_digest), stderr='')
 
 
-def test_existing_registry_config_digest_parses_manifest_config_digest():
+def test_existing_registry_config_digest_parses_raw_manifest_config_digest():
     reference = 'ghcr.io/hyperme-sh/controlplane-db/runtime:sha-' + REVISION
     digest = 'sha256:' + 'd' * 64
 
     def run(args, **kwargs):
-        assert args[:5] == ['docker', 'buildx', 'imagetools', 'inspect', reference]
-        assert args[5:7] == ['--format', CONFIG_DIGEST_FORMAT]
-        return _registry_config_digest(digest)
+        assert args == ['docker', 'buildx', 'imagetools', 'inspect', reference, '--raw']
+        return _raw_registry_manifest(digest)
 
     assert publication.existing_registry_config_digest(reference, run) == digest
+
+
+def test_existing_registry_config_digest_rejects_manifest_without_config_digest():
+    with pytest.raises(ValueError, match='no digest'):
+        publication._config_digest_from_raw_manifest(json.dumps({'schemaVersion': 2, 'config': {}}))
 
 
 def test_existing_registry_config_digest_missing_reference_returns_none():
@@ -109,9 +129,8 @@ def test_rerun_reuses_existing_immutable_sha_tag_without_republishing():
     pushes = []
     def run(args, **kwargs):
         if args[:4] == ['docker', 'buildx', 'imagetools', 'inspect']:
-            assert args[4] == sha_target
-            assert args[5:7] == ['--format', CONFIG_DIGEST_FORMAT]
-            return _registry_config_digest(IMAGE)
+            assert args == ['docker', 'buildx', 'imagetools', 'inspect', sha_target, '--raw']
+            return _raw_registry_manifest(IMAGE)
         if args[1:3] == ['image', 'inspect']:
             return _inspect_local(args[-1], None)
         if args[1] == 'push':
@@ -129,7 +148,7 @@ def test_rerun_refuses_to_overwrite_immutable_sha_tag_with_different_bytes():
     def run(args, **kwargs):
         if args[:4] == ['docker', 'buildx', 'imagetools', 'inspect']:
             assert args[4] == sha_target
-            return _registry_config_digest(different)
+            return _raw_registry_manifest(different)
         if args[1:3] == ['image', 'inspect']:
             return _inspect_local(IMAGE, None)
         if args[1] == 'push':

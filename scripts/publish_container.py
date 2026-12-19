@@ -5,7 +5,6 @@ import re
 import subprocess
 
 REGISTRY_IMAGE = 'ghcr.io/hyperme-sh/controlplane-db/runtime'
-CONFIG_DIGEST_FORMAT = '{{.Manifest.Config.Digest}}'
 _REGISTRY_MISSING_MARKERS = ('manifest unknown', 'no such manifest', 'not found')
 
 
@@ -40,19 +39,29 @@ def _registry_reference_missing(result):
     return any(marker in combined for marker in _REGISTRY_MISSING_MARKERS)
 
 
+def _config_digest_from_raw_manifest(stdout):
+    try:
+        manifest = json.loads(stdout)
+    except json.JSONDecodeError as error:
+        raise ValueError('Registry inspect returned invalid manifest JSON') from error
+    config = manifest.get('config')
+    if not isinstance(config, dict):
+        raise ValueError('Registry manifest has no config descriptor')
+    digest = config.get('digest')
+    if not digest:
+        raise ValueError('Registry manifest config has no digest')
+    return _normalize_digest(digest)
+
+
 def existing_registry_config_digest(reference, run=subprocess.run):
-    result = run(['docker', 'buildx', 'imagetools', 'inspect', reference,
-                  '--format', CONFIG_DIGEST_FORMAT],
+    result = run(['docker', 'buildx', 'imagetools', 'inspect', reference, '--raw'],
                  capture_output=True, text=True, check=False)
     if result.returncode != 0:
         if _registry_reference_missing(result):
             return None
         detail = (result.stderr or result.stdout or 'registry inspect failed').strip()
         raise RuntimeError(f'Registry inspect failed for {reference}: {detail}')
-    digest = result.stdout.strip()
-    if not digest:
-        raise ValueError('Registry inspect returned no image config digest')
-    return _normalize_digest(digest)
+    return _config_digest_from_raw_manifest(result.stdout)
 
 
 def _publish_tag(plan, target, run):
