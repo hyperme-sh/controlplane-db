@@ -5,6 +5,8 @@ import re
 import subprocess
 
 REGISTRY_IMAGE = 'ghcr.io/hyperme-sh/controlplane-db/runtime'
+CONFIG_DIGEST_FORMAT = '{{.Manifest.Config.Digest}}'
+_REGISTRY_MISSING_MARKERS = ('manifest unknown', 'no such manifest', 'not found')
 
 
 def publication_plan(revision, image_id, channel, version=None):
@@ -33,12 +35,20 @@ def _immutable_sha_reference(target):
     return None
 
 
+def _registry_reference_missing(result):
+    combined = f'{result.stderr or ""}\n{result.stdout or ""}'.lower()
+    return any(marker in combined for marker in _REGISTRY_MISSING_MARKERS)
+
+
 def existing_registry_config_digest(reference, run=subprocess.run):
     result = run(['docker', 'buildx', 'imagetools', 'inspect', reference,
-                  '--format', '{{.Config.Digest}}'],
+                  '--format', CONFIG_DIGEST_FORMAT],
                  capture_output=True, text=True, check=False)
     if result.returncode != 0:
-        return None
+        if _registry_reference_missing(result):
+            return None
+        detail = (result.stderr or result.stdout or 'registry inspect failed').strip()
+        raise RuntimeError(f'Registry inspect failed for {reference}: {detail}')
     digest = result.stdout.strip()
     if not digest:
         raise ValueError('Registry inspect returned no image config digest')
@@ -63,6 +73,23 @@ def _publish_tag(plan, target, run):
         run(['docker', 'image', 'rm', target], check=False)
 
 
+def _preflight_immutable_tags(plan, qualified, run):
+    reused = set()
+    for target in plan['targets']:
+        immutable = _immutable_sha_reference(target)
+        if immutable is None:
+            continue
+        existing = existing_registry_config_digest(immutable, run)
+        if existing is None:
+            continue
+        if existing != qualified:
+            raise ValueError('Immutable revision tag already references different image bytes')
+        print(json.dumps({'reused': immutable, 'image_id': plan['image_id'],
+                          'revision': plan['revision']}))
+        reused.add(immutable)
+    return reused
+
+
 def publish(plan, run=subprocess.run):
     result = run(['docker', 'image', 'inspect', plan['image_id']],
                  check=True, capture_output=True, text=True)
@@ -71,16 +98,10 @@ def publish(plan, run=subprocess.run):
             inspected['Config'].get('Labels', {}).get('org.opencontainers.image.revision') != plan['revision']):
         raise ValueError('Qualified image identity or revision changed')
     qualified = _normalize_digest(plan['image_id'])
+    reused = _preflight_immutable_tags(plan, qualified, run)
     for target in plan['targets']:
-        immutable = _immutable_sha_reference(target)
-        if immutable is not None:
-            existing = existing_registry_config_digest(immutable, run)
-            if existing is not None:
-                if existing != qualified:
-                    raise ValueError('Immutable revision tag already references different image bytes')
-                print(json.dumps({'reused': immutable, 'image_id': plan['image_id'],
-                                  'revision': plan['revision']}))
-                continue
+        if target in reused:
+            continue
         _publish_tag(plan, target, run)
 
 

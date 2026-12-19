@@ -14,7 +14,7 @@ spec.loader.exec_module(publication)
 SCRIPT = Path(__file__).resolve().parents[1] / 'scripts/publish_container.py'
 REVISION = 'a' * 40
 IMAGE = 'sha256:' + 'b' * 64
-CONFIG_DIGEST_FORMAT = '{{.Config.Digest}}'
+CONFIG_DIGEST_FORMAT = publication.CONFIG_DIGEST_FORMAT
 
 
 def test_latest_channel_includes_immutable_sha_tag():
@@ -44,11 +44,35 @@ def _inspect_local(image_ref, change):
 
 
 def _missing_registry(*_args, **_kwargs):
-    return SimpleNamespace(returncode=1, stdout='', stderr='not found')
+    return SimpleNamespace(returncode=1, stdout='', stderr='manifest unknown')
 
 
 def _registry_config_digest(stdout):
     return SimpleNamespace(returncode=0, stdout=stdout, stderr='')
+
+
+def test_existing_registry_config_digest_parses_manifest_config_digest():
+    reference = 'ghcr.io/hyperme-sh/controlplane-db/runtime:sha-' + REVISION
+    digest = 'sha256:' + 'd' * 64
+
+    def run(args, **kwargs):
+        assert args[:5] == ['docker', 'buildx', 'imagetools', 'inspect', reference]
+        assert args[5:7] == ['--format', CONFIG_DIGEST_FORMAT]
+        return _registry_config_digest(digest)
+
+    assert publication.existing_registry_config_digest(reference, run) == digest
+
+
+def test_existing_registry_config_digest_missing_reference_returns_none():
+    result = SimpleNamespace(returncode=1, stdout='', stderr='name unknown: manifest unknown')
+    assert publication._registry_reference_missing(result)
+    assert publication.existing_registry_config_digest('ghcr.io/example:missing', lambda *a, **k: result) is None
+
+
+def test_existing_registry_config_digest_transient_error_raises():
+    result = SimpleNamespace(returncode=1, stdout='', stderr='tls: handshake failure')
+    with pytest.raises(RuntimeError, match='Registry inspect failed'):
+        publication.existing_registry_config_digest('ghcr.io/example:sha-' + REVISION, lambda *a, **k: result)
 
 
 @pytest.mark.parametrize('change', [None, 'id', 'revision', 'push', 'remote'])
@@ -71,7 +95,10 @@ def test_publish_checks_identity_and_cleans_local_tag(change):
     if change in ('id', 'revision'):
         assert len(calls) == 1
     else:
-        assert calls[1] == ['docker', 'tag', IMAGE, plan['targets'][0]]
+        push_idx = next(i for i, args in enumerate(calls) if args[1:2] == ['push'])
+        tag_idx = next(i for i, args in enumerate(calls) if args[1:3] == ['tag', IMAGE])
+        imagetools_idx = next(i for i, args in enumerate(calls) if args[:4] == ['docker', 'buildx', 'imagetools', 'inspect'])
+        assert imagetools_idx < tag_idx < push_idx
         cleaned = plan['targets'][0] if change in ('push', 'remote') else plan['targets'][-1]
         assert calls[-1] == ['docker', 'image', 'rm', cleaned]
 
@@ -98,16 +125,37 @@ def test_rerun_refuses_to_overwrite_immutable_sha_tag_with_different_bytes():
     plan = publication.publication_plan(REVISION, IMAGE, 'latest')
     sha_target = plan['targets'][1]
     different = 'sha256:' + 'c' * 64
+    pushes = []
     def run(args, **kwargs):
         if args[:4] == ['docker', 'buildx', 'imagetools', 'inspect']:
             assert args[4] == sha_target
-            assert args[5:7] == ['--format', CONFIG_DIGEST_FORMAT]
             return _registry_config_digest(different)
         if args[1:3] == ['image', 'inspect']:
             return _inspect_local(IMAGE, None)
+        if args[1] == 'push':
+            pushes.append(args[-1])
         return SimpleNamespace(returncode=0, stdout='', stderr='')
     with pytest.raises(ValueError, match='different image bytes'):
         publication.publish(plan, run)
+    assert pushes == []
+
+
+def test_transient_registry_lookup_aborts_without_pushing_latest():
+    plan = publication.publication_plan(REVISION, IMAGE, 'latest')
+    sha_target = plan['targets'][1]
+    pushes = []
+    def run(args, **kwargs):
+        if args[:4] == ['docker', 'buildx', 'imagetools', 'inspect']:
+            assert args[4] == sha_target
+            return SimpleNamespace(returncode=1, stdout='', stderr='i/o timeout')
+        if args[1:3] == ['image', 'inspect']:
+            return _inspect_local(IMAGE, None)
+        if args[1] == 'push':
+            pushes.append(args[-1])
+        return SimpleNamespace(returncode=0, stdout='', stderr='')
+    with pytest.raises(RuntimeError, match='Registry inspect failed'):
+        publication.publish(plan, run)
+    assert pushes == []
 
 
 def test_active_publication_is_main_only_and_latest_only():
