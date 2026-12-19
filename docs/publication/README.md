@@ -14,9 +14,11 @@ unsafe layer paths and unexpected secret matches. Offline installed-file checks
 compare the shipped runtime to its declared source surface and verify notice
 hashes. This is a consumer library image, not a standalone database server.
 
-Successful main CI publishes the qualified image to `runtime:test`, pulls it back
-and verifies its identity. Publication is serialized and skips stale main builds.
-Exact hashes record checked bytes; consumers use the moving channel.
+Successful main CI publishes the qualified image to `runtime:latest` and an
+immutable `runtime:sha-<commit>` tag, pulls each tag back, and verifies its identity.
+Publication is serialized and skips stale main builds. Exact hashes record checked
+bytes; TEST and production consumers resolve the moving `latest` tag per
+FyberLabs/infra release rules.
 No Actions package or report uploads are used.
 
 The initial history inventory covers 1,064 commit/tag/blob objects reachable from
@@ -28,7 +30,7 @@ That scan did not cover deleted/unreachable or hidden refs, remote LFS bytes or 
 archives. No history is rewritten or cleared for redistribution.
 
 The retained source-content ledger is in `docs/historical-distributions`.
-TEST publication verifies the qualified current image and advances the moving channel.
+Main publication verifies the qualified current image and advances `latest`.
 Access, Portal and Infra #946 remain separate work.
 
 The 236 initial secret-scanner matches are SHA-256 entries in retained migration
