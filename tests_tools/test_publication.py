@@ -1,15 +1,20 @@
 import importlib.util
 import json
+import subprocess
+import sys
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 
 import pytest
 
 spec = importlib.util.spec_from_file_location('publication', Path(__file__).resolve().parents[1] / 'scripts/publish_container.py')
 publication = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(publication)
+SCRIPT = Path(__file__).resolve().parents[1] / 'scripts/publish_container.py'
 REVISION = 'a' * 40
 IMAGE = 'sha256:' + 'b' * 64
+CONFIG_DIGEST_FORMAT = '{{.Config.Digest}}'
 
 
 def test_latest_channel_includes_immutable_sha_tag():
@@ -40,6 +45,10 @@ def _inspect_local(image_ref, change):
 
 def _missing_registry(*_args, **_kwargs):
     return SimpleNamespace(returncode=1, stdout='', stderr='not found')
+
+
+def _registry_config_digest(stdout):
+    return SimpleNamespace(returncode=0, stdout=stdout, stderr='')
 
 
 @pytest.mark.parametrize('change', [None, 'id', 'revision', 'push', 'remote'])
@@ -74,8 +83,8 @@ def test_rerun_reuses_existing_immutable_sha_tag_without_republishing():
     def run(args, **kwargs):
         if args[:4] == ['docker', 'buildx', 'imagetools', 'inspect']:
             assert args[4] == sha_target
-            return SimpleNamespace(returncode=0,
-                                   stdout=json.dumps({'manifest': {'digest': IMAGE}}))
+            assert args[5:7] == ['--format', CONFIG_DIGEST_FORMAT]
+            return _registry_config_digest(IMAGE)
         if args[1:3] == ['image', 'inspect']:
             return _inspect_local(args[-1], None)
         if args[1] == 'push':
@@ -92,8 +101,8 @@ def test_rerun_refuses_to_overwrite_immutable_sha_tag_with_different_bytes():
     def run(args, **kwargs):
         if args[:4] == ['docker', 'buildx', 'imagetools', 'inspect']:
             assert args[4] == sha_target
-            return SimpleNamespace(returncode=0,
-                                   stdout=json.dumps({'digest': different}))
+            assert args[5:7] == ['--format', CONFIG_DIGEST_FORMAT]
+            return _registry_config_digest(different)
         if args[1:3] == ['image', 'inspect']:
             return _inspect_local(IMAGE, None)
         return SimpleNamespace(returncode=0, stdout='', stderr='')
@@ -114,6 +123,28 @@ def test_active_publication_is_main_only_and_latest_only():
     assert 'cancel-in-progress: false' in workflow
     assert workflow.index('bash scripts/check-container.sh') < workflow.index('docker login')
     assert 'upload-artifact' not in workflow
+
+
+def test_cli_prints_plan_via_subprocess():
+    completed = subprocess.run(
+        [sys.executable, str(SCRIPT), '--revision', REVISION, '--image-id', IMAGE, '--channel', 'latest'],
+        capture_output=True, text=True, check=True,
+    )
+    plan = json.loads(completed.stdout)
+    assert plan['revision'] == REVISION
+    assert plan['image_id'] == IMAGE
+
+
+def test_cli_publish_invokes_publish():
+    invoked = []
+    def capture(plan):
+        invoked.append(plan)
+    with patch.object(publication, 'publish', capture):
+        publication.main([
+            '--revision', REVISION, '--image-id', IMAGE, '--channel', 'latest', '--publish',
+        ])
+    assert len(invoked) == 1
+    assert invoked[0]['revision'] == REVISION
 
 
 def test_stale_main_lookup_uses_scoped_authentication():

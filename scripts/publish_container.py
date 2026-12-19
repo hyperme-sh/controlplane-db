@@ -33,18 +33,15 @@ def _immutable_sha_reference(target):
     return None
 
 
-def existing_registry_digest(reference, run=subprocess.run):
+def existing_registry_config_digest(reference, run=subprocess.run):
     result = run(['docker', 'buildx', 'imagetools', 'inspect', reference,
-                  '--format', '{{json .}}'],
+                  '--format', '{{.Config.Digest}}'],
                  capture_output=True, text=True, check=False)
     if result.returncode != 0:
         return None
-    payload = json.loads(result.stdout)
-    digest = payload.get('digest')
-    if not digest and isinstance(payload.get('manifest'), dict):
-        digest = payload['manifest'].get('digest')
+    digest = result.stdout.strip()
     if not digest:
-        raise ValueError('Registry inspect returned no manifest digest')
+        raise ValueError('Registry inspect returned no image config digest')
     return _normalize_digest(digest)
 
 
@@ -77,7 +74,7 @@ def publish(plan, run=subprocess.run):
     for target in plan['targets']:
         immutable = _immutable_sha_reference(target)
         if immutable is not None:
-            existing = existing_registry_digest(immutable, run)
+            existing = existing_registry_config_digest(immutable, run)
             if existing is not None:
                 if existing != qualified:
                     raise ValueError('Immutable revision tag already references different image bytes')
@@ -85,3 +82,21 @@ def publish(plan, run=subprocess.run):
                                   'revision': plan['revision']}))
                 continue
         _publish_tag(plan, target, run)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--revision', required=True)
+    parser.add_argument('--image-id', required=True)
+    parser.add_argument('--channel', choices=['latest'], required=True)
+    parser.add_argument('--version')
+    parser.add_argument('--publish', action='store_true')
+    args = parser.parse_args(argv)
+    plan = publication_plan(args.revision, args.image_id, args.channel, args.version)
+    print(json.dumps(plan, indent=2))
+    if args.publish:
+        publish(plan)
+
+
+if __name__ == '__main__':
+    main()
