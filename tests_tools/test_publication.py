@@ -12,13 +12,16 @@ REVISION = 'a' * 40
 IMAGE = 'sha256:' + 'b' * 64
 
 
-def test_test_is_a_moving_channel():
-    plan = publication.publication_plan(REVISION, IMAGE, 'test')
-    assert plan['targets'] == ['ghcr.io/hyperme-sh/controlplane-db/runtime:test']
+def test_latest_channel_includes_immutable_sha_tag():
+    plan = publication.publication_plan(REVISION, IMAGE, 'latest')
+    assert plan['targets'] == [
+        'ghcr.io/hyperme-sh/controlplane-db/runtime:latest',
+        f'ghcr.io/hyperme-sh/controlplane-db/runtime:sha-{REVISION}',
+    ]
 
 
-@pytest.mark.parametrize('channel,version', [('test', '0.1.0'), ('latest', None), ('release', None),
-    ('release', '0.24.0'), ('release', '../escape'), ('release', '$(command)'), ('release', 'main')])
+@pytest.mark.parametrize('channel,version', [('test', None), ('test', '0.1.0'), ('latest', '0.1.0'),
+    ('release', None), ('release', '0.24.0'), ('release', '../escape'), ('release', '$(command)'), ('release', 'main')])
 def test_unsafe_or_unauthorized_tag_forms_fail(channel, version):
     with pytest.raises(ValueError): publication.publication_plan(REVISION, IMAGE, channel, version)
 
@@ -32,7 +35,7 @@ def test_publish_checks_identity_and_cleans_local_tag(change):
             return SimpleNamespace(stdout=json.dumps([{'Id': IMAGE if change != 'id' and not (change == 'remote' and args[-1] != IMAGE) else 'wrong',
                 'Config': {'Labels': {'org.opencontainers.image.revision': REVISION if change != 'revision' else 'wrong'}}}]))
         if args[1] == 'push' and change == 'push': raise RuntimeError('push refused')
-    plan = publication.publication_plan(REVISION, IMAGE, 'test')
+    plan = publication.publication_plan(REVISION, IMAGE, 'latest')
     if change:
         with pytest.raises((ValueError, RuntimeError)): publication.publish(plan, run)
     else: publication.publish(plan, run)
@@ -40,16 +43,18 @@ def test_publish_checks_identity_and_cleans_local_tag(change):
         assert len(calls) == 1
     else:
         assert calls[1] == ['docker', 'tag', IMAGE, plan['targets'][0]]
-        assert calls[-1] == ['docker', 'image', 'rm', plan['targets'][0]]
+        cleaned = plan['targets'][0] if change in ('push', 'remote') else plan['targets'][-1]
+        assert calls[-1] == ['docker', 'image', 'rm', cleaned]
 
 
-def test_active_publication_is_main_only_and_test_only():
+def test_active_publication_is_main_only_and_latest_only():
     root = Path(__file__).resolve().parents[1]
     workflow = (root / '.github/workflows/ghcr-test.yml').read_text()
     triggers = workflow.split('\non:\n', 1)[1].split('\npermissions:', 1)[0]
     assert triggers == '  push:\n    branches: [main]'
     assert "github.ref == 'refs/heads/main'" in workflow
-    assert '--channel test --publish' in workflow
+    assert '--channel latest --publish' in workflow
+    assert '--channel test' not in workflow
     assert '--channel release' not in workflow
     assert "|| 'ubuntu-24.04'" in workflow
     assert 'cancel-in-progress: false' in workflow

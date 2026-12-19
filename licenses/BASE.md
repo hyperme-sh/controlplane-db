@@ -26,5 +26,5 @@ source mappings.
 
 No base upgrade, runtime dependency change, visibility change, history rewrite
 or registry publication is made. Image digests identify reviewed build inputs;
-TEST services remain on moving channels. Historical-content classification,
+Services resolve `latest` per FyberLabs/infra rules. Historical-content classification,
 older-image review and GHCR activation remain separate work under Infra #993.
