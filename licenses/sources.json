@@ -9,18 +9,18 @@
   "packages": [
     {
       "name": "psycopg",
-      "version": "3.3.10",
+      "version": "3.3.11",
       "sources": [
-        "psycopg-3.3.10.tar.gz",
-        "psycopg-upstream-3.3.10.tar.gz"
+        "psycopg-3.3.11.tar.gz",
+        "psycopg-upstream-3.3.11.tar.gz"
       ]
     },
     {
       "name": "psycopg-binary",
-      "version": "3.3.10",
+      "version": "3.3.11",
       "sources": [
-        "psycopg-3.3.10.tar.gz",
-        "psycopg-upstream-3.3.10.tar.gz"
+        "psycopg-3.3.11.tar.gz",
+        "psycopg-upstream-3.3.11.tar.gz"
       ]
     }
   ],
@@ -75,16 +75,16 @@
       "size": 4683231
     },
     {
-      "filename": "psycopg-3.3.10.tar.gz",
-      "url": "https://files.pythonhosted.org/packages/ec/4b/efb6c1e76188dac8eae5cf0f097eac7fc0af28691225bb673e3a19804a30/psycopg-3.3.10.tar.gz",
-      "sha256": "29583a16c32c3472839df753e4297ce1b02511b3b0204d7f8e90c53de6a1d972",
-      "size": 179912
+      "filename": "psycopg-3.3.11.tar.gz",
+      "url": "https://files.pythonhosted.org/packages/dd/4d/f5955b4ab84f3625b65c54748def895646da82b5c98a89c59680401245c0/psycopg-3.3.11.tar.gz",
+      "sha256": "4def5804265c295cf4ceb25687864f9e1dcb10960d2aa3696f00976e8c4583c4",
+      "size": 181017
     },
     {
-      "filename": "psycopg-upstream-3.3.10.tar.gz",
-      "url": "https://codeload.github.com/psycopg/psycopg/tar.gz/refs/tags/3.3.10",
-      "sha256": "88d7bdf67b30d82fb90201b5845bfd9cac3801f7b26e22b779dcd2ea0b1d282f",
-      "size": 821596
+      "filename": "psycopg-upstream-3.3.11.tar.gz",
+      "url": "https://codeload.github.com/psycopg/psycopg/tar.gz/refs/tags/3.3.11",
+      "sha256": "bab7d6ea933cee2dbeafda2795810390aa90a98d70cccf7fa3690251f85cc5ce",
+      "size": 831509
     },
     {
       "filename": "postgres-REL_18_7.tar.gz",
@@ -100,21 +100,21 @@
     }
   ],
   "binary_wheel": {
-    "filename": "psycopg_binary-3.3.10-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
-    "sha256": "af0800674809826be11e4889307d910e8a668debbcf0fbbb5e27d815e2ad1595",
-    "sbom_path": "psycopg_binary-3.3.10.dist-info/sboms/auditwheel.cdx.json",
-    "sbom_sha256": "5b38e8c36182a7e92cf1c5624936fef65aa4992e78b5e288861276910bbc7706",
+    "filename": "psycopg_binary-3.3.11-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+    "sha256": "d641d30966b584e9569cb9b05caa15d00d5555e976adef2235e6cbd3f4b573ee",
+    "sbom_path": "psycopg_binary-3.3.11.dist-info/sboms/auditwheel.cdx.json",
+    "sbom_sha256": "0d8abb9837c8b007060e5648aa1698db27acaa8bb23b9657288a1090173a3403",
     "members": [
       {
         "path": "psycopg_binary/_psycopg.cpython-313-x86_64-linux-gnu.so",
-        "sha256": "6ef7ad5abf76ee73999cbbd423a42ed50271efb2ebc095c85ae44e4f44735370",
-        "source": "psycopg-upstream-3.3.10.tar.gz",
+        "sha256": "f75de403fb4efa029760d4358bd586edc7533d8e35491af576b7ea92db4fe37b",
+        "source": "psycopg-upstream-3.3.11.tar.gz",
         "status": "locked wheel bytes; upstream recipe or SBOM version matched"
       },
       {
         "path": "psycopg_binary/pq.cpython-313-x86_64-linux-gnu.so",
         "sha256": "b5a70bc65365fe9d25669b4465330336c886f0c0c3ecc3bf5b31dd6ba184026e",
-        "source": "psycopg-upstream-3.3.10.tar.gz",
+        "source": "psycopg-upstream-3.3.11.tar.gz",
         "status": "locked wheel bytes; upstream recipe or SBOM version matched"
       },
       {
