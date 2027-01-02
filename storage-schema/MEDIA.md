@@ -29,6 +29,6 @@ provider cleanup or enforce application quota limits.
 A dedicated media API/credential boundary must prevent writes through the
 older generic object path from bypassing these transactions. Existing generic
 storage clients are unchanged. Migration, admission/import of existing media,
-service wiring and credential activation remain explicit later steps. No live
-schema changes or provider calls are made by this PR. Disposable PostgreSQL
+service wiring and credential activation remain explicit later steps. This design makes no live
+schema changes or provider calls. Disposable PostgreSQL
 role, transition, shared-reference and contention contracts run only in CI.
